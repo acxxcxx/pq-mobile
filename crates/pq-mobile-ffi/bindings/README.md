@@ -1,0 +1,42 @@
+# Generated bindings
+
+UniFFI-generated bindings for the `pq-mobile-ffi` surface. These are build
+artifacts — regenerate them; do not hand-edit.
+
+## Regenerate (host side, no NDK needed)
+
+```sh
+cargo build -p pq-mobile-ffi
+cargo run -p pq-mobile-ffi --features cli --bin uniffi-bindgen -- \
+    generate --library target/debug/pq_mobile_ffi.dll \
+    --language kotlin --out-dir crates/pq-mobile-ffi/bindings/android
+```
+
+(`--language swift` / `python` for the other targets. On Linux/macOS the library
+is `libpq_mobile_ffi.so` / `.dylib`.)
+
+Current output: `android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt` — `KeyPair`,
+`Encapsulation`, `PqException`, and `mldsa65Keypair/Sign/SignDeterministic/Verify`,
+`mlkem768Keypair/Encapsulate/Decapsulate`.
+
+The `.kt` is tracked in git so a Kotlin consumer does not need a Rust
+toolchain to read the API, while the per-ABI `.so` files are **not** (see
+`.gitignore`): they are built artifacts produced by `cargo-ndk` or CI.
+Regenerate the `.kt` whenever the FFI surface changes, in the same commit, so
+the two cannot drift.
+
+## Native libraries per ABI
+
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+cargo install cargo-ndk
+cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 \
+    -o crates/pq-mobile-ffi/bindings/android/jniLibs \
+    build -p pq-mobile-ffi --release
+```
+
+Built against NDK r26b, `minSdk 21`; release profile strips symbols. Drop the
+`.so`s into the app's `jniLibs/<abi>/` and the `.kt` into its source set.
+
+Remaining: an end-to-end Kotlin/JNI test through Gradle, and a wider device
+matrix (battery, thermal, low-end RAM).

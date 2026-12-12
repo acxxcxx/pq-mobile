@@ -1,0 +1,17 @@
+[package]
+name = "pq-mobile-bench"
+version = "0.0.0"
+description = "Timing harness for pq-mobile schemes; labels the compiled target so it runs on host or Android (via adb). Full device matrix later."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+pq-mobile-core = { path = "../pq-mobile-core", features = ["mldsa", "mlkem"] }
+
+[[bin]]
+name = "pq-mobile-bench"
+path = "src/main.rs"

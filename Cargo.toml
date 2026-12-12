@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/pq-mobile-core", "crates/pq-mobile-bench", "crates/pq-mobile-ffi"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/armaxlab/pq-mobile"
+rust-version = "1.89"
+authors = ["armaxlab"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# Drop symbols from release artifacts (smaller .so / binaries for mobile).
+# NB: unwinding is kept (no panic="abort") so UniFFI's catch_unwind at the FFI
+# boundary can turn any unexpected panic into a clean error instead of aborting.
+strip = "symbols"

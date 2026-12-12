@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
+follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- `pq-mobile-core` (`no_std` + `alloc`): unified `SigScheme` / `KemScheme` traits,
+  `Error`, and a minimal `CryptoRng` abstraction.
+- **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203) behind the `mldsa` /
+  `mlkem` feature flags, wrapping the vetted RustCrypto `ml-dsa` and `ml-kem`
+  crates. Seed-based secret keys (32 B / 64 B) and ML-KEM encapsulation over the
+  upstream "blessed" RNG path.
+- ML-DSA signing modes made explicit: `SigScheme::sign` is the **hedged**
+  variant (the FIPS 204 default), and the deterministic variant is reachable
+  only as `MlDsa65Scheme::sign_deterministic` / `mldsa65_sign_deterministic`.
+  Hedging is the conservative default on mobile, where deterministic lattice
+  signing is the mode exposed to fault-injection attacks; reproducible bytes
+  remain available for protocols that require them.
+- FIPS 204 context string (`ctx`) parameter on `SigScheme::sign` / `verify`,
+  length-checked against the 255-byte bound before reaching the backend.
+- Known-answer tests: LAMPS key-generation vectors plus NIST ACVP key-generation
+  (25 ML-DSA + 25 ML-KEM) and ML-DSA signature-verification (3 accept / 12 reject)
+  vectors.
+- `pq-mobile-ffi` (UniFFI 0.29): one byte-oriented API over the core, with
+  generated Kotlin bindings and a host-side `uniffi-bindgen` CLI.
+- `pq-mobile-bench`: single-thread timing harness, labelled with the compiled
+  target so the same binary reports honestly on host or on an Android device.
+  Reports both ML-DSA signing modes (`sign/hdg`, `sign/det`).
+- Android cross-compilation producing `arm64-v8a`, `armeabi-v7a`, and `x86_64`
+  shared libraries via `cargo-ndk` (NDK r26b, minSdk 21).
+- Seed material is zeroized: the core wipes its own stack copies, and the
+  backends' `zeroize` features are enabled so expanded keys are cleared on drop.
+  Secret keys handed to a caller as `Vec<u8>` remain the caller's to clear.
+- `#![forbid(unsafe_code)]` on all three crates (there was no `unsafe`; the
+  compiler now enforces it).
+- Tests for the `pq-mobile-ffi` exports: round-trips, signing-mode selection,
+  the `false`-versus-error contract on verification, typed errors for malformed
+  input, and a check that the OS randomness source actually varies. These cover
+  the functions as Rust; the JNI boundary itself remains untested.
+- `SECURITY.md`: private vulnerability reporting, plus an explicit list of what
+  is *not* established (no independent audit, constant-time unverified, FFI path
+  unexercised).
+- GitHub Actions CI covering formatting, Clippy (with and without features),
+  tests, rustdoc, a `no_std` build for `thumbv7em-none-eabihf`, the MSRV, and
+  the three-ABI Android cross-compile.
+- `.gitattributes` normalizing line endings and marking the raw KAT vectors
+  binary.
+
+### Notes
+- No release has been published or tagged yet; all crates are `publish = false`.
+- MSRV is **1.89**, set by the transitive `keccak 0.2.3` dependency rather than
+  by this code. Verified by CI.
+- `Cargo.lock` is committed: the workspace ships binaries, and the benchmark
+  figures are only reproducible against a fixed dependency set.
+- The benchmark figures in `docs/REPORT.md` are the **Rust core as a native
+  binary**. The `.so` + UniFFI + JNI path is excluded and still untested, so
+  the end-to-end cost in an app is higher by an unmeasured margin.
+- The wrapped PQC crates carry upstream ACVP KATs but are **not** independently
+  audited.
+- `no_std` is verified by building for `thumbv7em-none-eabihf`, both bare and
+  with both schemes enabled.
+
+[Unreleased]: https://github.com/armaxlab/pq-mobile

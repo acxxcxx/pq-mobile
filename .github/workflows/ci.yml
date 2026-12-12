@@ -1,0 +1,99 @@
+# Every claim the README and docs/REPORT.md make about this code being clean,
+# portable or conformant is checked here, so a reader does not have to take our
+# word for it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # A warning in this project is a defect; fail on it everywhere.
+  RUSTFLAGS: -D warnings
+
+jobs:
+  check:
+    name: format, lint, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy (schemes enabled)
+        run: cargo clippy --workspace --all-targets --features mldsa,mlkem -- -D warnings
+
+      # The dependency-free path is a separate configuration: workspace feature
+      # unification hides it, because pq-mobile-bench pulls the schemes in.
+      - name: Clippy (core, no features)
+        run: cargo clippy -p pq-mobile-core --no-default-features --all-targets -- -D warnings
+
+      - name: Tests (schemes + known-answer tests)
+        run: cargo test --workspace --features mldsa,mlkem
+
+      - name: Tests (core, no features)
+        run: cargo test -p pq-mobile-core --no-default-features
+
+      - name: Documentation builds without warnings
+        run: cargo doc --no-deps --workspace --features mldsa,mlkem
+
+  no-std:
+    name: no_std on bare metal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+      - uses: Swatinem/rust-cache@v2
+
+      # Proves the `no_std` claim against a target that has no std at all,
+      # which a host build cannot do.
+      - name: Core, no features
+        run: cargo build -p pq-mobile-core --no-default-features --target thumbv7em-none-eabihf
+
+      - name: Core, both schemes
+        run: cargo build -p pq-mobile-core --no-default-features --features mldsa,mlkem --target thumbv7em-none-eabihf
+
+  msrv:
+    name: minimum supported Rust version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Must match `rust-version` in the workspace manifest.
+      - uses: dtolnay/rust-toolchain@1.89
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --workspace --features mldsa,mlkem
+
+  android:
+    name: Android cross-compile (3 ABIs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      # The .so files are build outputs and are not committed; this job is what
+      # keeps the "cross-compiles to Android" claim honest.
+      - name: Build shared libraries
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o jniLibs build -p pq-mobile-ffi --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-jniLibs
+          path: jniLibs/
+          if-no-files-found: error

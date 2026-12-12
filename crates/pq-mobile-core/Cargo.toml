@@ -1,0 +1,35 @@
+[package]
+name = "pq-mobile-core"
+version = "0.0.0"
+description = "Post-quantum signatures and KEM core for mobile: no_std traits plus ML-DSA-65 (FIPS 204) and ML-KEM-768 (FIPS 203) behind feature flags, wrapping vetted RustCrypto crates."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Vetted RustCrypto PQC implementations (pure Rust, no_std). Patched for
+# CVE-2026-24850 (ml-dsa >= 0.1.0-rc.4) and GHSA-h37v-hp6w-2pp8 (>= rc.5).
+# Note: these crates carry NIST ACVP KATs upstream but are NOT independently audited.
+ml-dsa = { version = "0.1.3", optional = true, default-features = false }
+ml-kem = { version = "0.3.7", optional = true, default-features = false }
+rand_core = { version = "0.10", optional = true, default-features = false }
+# Used to wipe the stack copies of seed material this crate makes. It does not
+# (and cannot) wipe the `Vec<u8>` secret keys handed back to the caller: those
+# are the caller's to clear. See SECURITY.md.
+zeroize = { version = "1.8", optional = true, default-features = false }
+
+[features]
+default = []
+# Adds the `std::error::Error` impl for `Error`. The core stays no_std by default.
+std = []
+# Scheme feature flags. Both pull in `rand_core` because the wrapped crates
+# require it for their randomized entry points: hedged ML-DSA signing
+# (`sign_randomized`) and ML-KEM encapsulation.
+# They also turn on each backend's `zeroize` feature so the expanded keys the
+# backend holds internally are wiped on drop, not just our own copies.
+mldsa = ["dep:ml-dsa", "ml-dsa/rand_core", "ml-dsa/zeroize", "dep:rand_core", "dep:zeroize"]
+mlkem = ["dep:ml-kem", "ml-kem/zeroize", "dep:rand_core", "dep:zeroize"]
+# Not implemented yet: slhdsa, falcon

@@ -1,0 +1,9 @@
+/target
+# Cargo.lock IS committed: this workspace ships binaries (pq-mobile-bench,
+# uniffi-bindgen), and the benchmark figures in docs/REPORT.md are only
+# reproducible if everyone resolves the same dependency versions.
+# Prebuilt JNI libraries are build outputs (produced by cargo-ndk / CI), not source.
+crates/pq-mobile-ffi/bindings/android/jniLibs/
+# Local tooling / editor noise
+*.swp
+.DS_Store

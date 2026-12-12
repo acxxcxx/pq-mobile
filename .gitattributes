@@ -1,0 +1,11 @@
+# Line endings are normalized to LF, in the stored blob and in the working
+# copy. Without this a clone on Windows and one on Linux hold different bytes
+# for the same file, and every diff carries that noise.
+* text=auto eol=lf
+
+# The NIST / LAMPS test vectors are raw key material, not text. Line-ending
+# normalization must never touch them: a single rewritten byte turns a
+# known-answer test into a false failure.
+*.pk   binary
+*.seed binary
+*.ek   binary

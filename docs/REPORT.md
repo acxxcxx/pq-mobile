@@ -1,0 +1,220 @@
+# pq-mobile — Technical Report
+
+> **Status: pre-release. Not ready to protect anything of value.** The code
+> works and the numbers below are measured, but the implementations are not
+> independently audited, constant-time behaviour is unverified, the FFI path has
+> never been run on a device, and two design choices are still open (§3, §6) so
+> the API may change. Nothing is released: all crates are `publish = false` at
+> version `0.0.0`. See `SECURITY.md` before using any of it.
+
+## 1. Summary
+
+pq-mobile is a small, chain-agnostic library that packages NIST post-quantum
+signatures and KEM for mobile applications. The cryptography is **not**
+home-grown: the core wraps the vetted RustCrypto implementations behind a single
+`no_std` API, adds conformance tests against NIST vectors, and exposes the result
+to mobile platforms over a UniFFI boundary (Kotlin today; Swift/Flutter planned).
+
+The library implements **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203),
+passes key-generation and signature-verification known-answer tests, and
+cross-compiles to the three common Android ABIs.
+
+The **Rust core** has been benchmarked on a real mid-low-range Android phone,
+compiled for `aarch64-linux-android` and run as a native binary. There a
+signature takes about **1.8 ms** and a verification about **0.43 ms**, which
+says the arithmetic is comfortably fast on an inexpensive ARM handset.
+
+Two things that measurement does **not** show, and which we would rather state
+than let a reader assume:
+
+- It did not go through the shipping mobile path. The benchmark links
+  `pq-mobile-core` directly, so the `.so` + UniFFI + JNI boundary — including
+  copying a 3309-byte signature across it — contributes nothing to these
+  figures. That boundary has **not** been loaded and run from an Android
+  application yet, on a device or an emulator. Treat the numbers as a floor for
+  the end-to-end cost, not as the end-to-end cost.
+- It is a single run on one phone, not a device matrix, and says nothing about
+  battery or thermal behaviour.
+
+## 2. Motivation and scope
+
+Operating systems are beginning to expose ML-DSA natively (Android Keystore and
+iOS CryptoKit on recent versions). pq-mobile does **not** try to replace those.
+Its intended value is in the gaps the platform APIs leave:
+
+- **Older OS versions** that will not get native PQC for years.
+- **Schemes outside the platform APIs** (SLH-DSA, Falcon) needed by some
+  protocols and chains.
+- **Signature-size reduction** (Merkle Tree Ladder Mode, half-aggregation) for
+  constrained links — motivated below by the size data.
+- **Cross-platform / cross-chain portability** behind one small API.
+
+Whether this gap is large enough to justify a library is one of the questions we
+are putting to the community before committing further (§6).
+
+## 3. Design decisions (and their rationale)
+
+| Decision | Rationale | Status |
+|---|---|---|
+| Wrap RustCrypto `ml-dsa` / `ml-kem` rather than write crypto | Pure-Rust, `no_std`, carries upstream ACVP KATs; avoids home-grown primitives | **Under review** — formally verified stacks (libcrux / HACL\*) are the main alternative (§6-Q1) |
+| Secret keys stored in **seed form** (32 B ML-DSA, 64 B d‖z ML-KEM), expanded on use | Smallest at-rest footprint; matches the FIPS key-generation definition | Adopted |
+| **Hedged** ML-DSA signing by default (FIPS 204's own default); deterministic only through a separately named method | A phone is a device an attacker can hold, and deterministic lattice signing is the mode fault-injection attacks target. Hedging adds nothing to signature size and is invisible to a verifier. Protocols that genuinely need reproducible bytes keep them by asking explicitly | Adopted — the mode is never implicit; §6-Q2 is what we would still like reviewed |
+| **UniFFI** FFI, one byte-oriented API | Generates Kotlin/Swift/Python bindings from one Rust surface; low maintenance | Adopted |
+| `no_std` + `alloc` core | Portability to constrained targets; `std` only adds a `std::error::Error` impl | Adopted |
+
+## 4. Conformance (known-answer tests)
+
+On top of the upstream crates' own ACVP KATs, the repository carries an in-tree
+harness:
+
+- **LAMPS key-generation vectors** — seed → public key / encapsulation key.
+- **NIST ACVP key-generation** — 25 ML-DSA-65 + 25 ML-KEM-768 cases (confirms the
+  seed = d‖z key-generation path).
+- **NIST ACVP ML-DSA signature-verification** — 15 cases (3 accept / 12 reject),
+  exercised with the FIPS 204 context string; verdicts match NIST.
+
+ACVP `sigGen` / `encapDecap` vectors are **not** used, because they assume an
+expanded-key / injected-randomness interface, whereas this library's public API
+is seed-based with blessed encapsulation; signature and ciphertext encodings are
+instead exercised by round-trip tests.
+
+## 5. Benchmarks
+
+Single-thread micro-benchmarks, 200 iterations, 10 % warm-up, release + LTO,
+reproducible from `crates/pq-mobile-bench`. **Median** is the meaningful figure.
+These are indicative timings, not a certified device matrix — battery, thermal
+and multi-device sweeps are later-phase work.
+
+Each iteration signs a **different** message, and both signing modes are
+measured separately. This is deliberate: ML-DSA signing is a rejection-sampling
+loop whose iteration count depends on the (key, message, randomness) triple, so
+timing one fixed message repeatedly samples a single draw from the cost
+distribution rather than the distribution itself. An earlier run of ours made
+exactly that mistake and read about 4 % optimistic on the device below.
+
+### 5.1 Rust core on a real device
+
+**Xiaomi Redmi Note 11 — Qualcomm Snapdragon 680 (Cortex-A73), Android 13,
+arm64-v8a.** Mid-low range, representative of inexpensive handsets.
+
+What ran on the phone is `pq-mobile-bench`, cross-compiled for
+`aarch64-linux-android` and pushed over `adb` — a native binary linking
+`pq-mobile-core` directly. **No Gradle, no JNI, no UniFFI**: these timings are
+the scheme arithmetic on ARM, and exclude whatever the FFI boundary costs.
+
+| scheme | op | median (µs) | mean (µs) |
+|---|---|---:|---:|
+| ML-DSA-65 | keygen | **581.8** | 586.2 |
+| ML-DSA-65 | sign — hedged *(default)* | **1834.2** | 2256.2 |
+| ML-DSA-65 | sign — deterministic *(opt-in)* | **1827.7** | 2249.5 |
+| ML-DSA-65 | verify | **432.1** | 434.7 |
+| ML-KEM-768 | keygen | **70.9** | 71.3 |
+| ML-KEM-768 | encaps | **81.4** | 81.6 |
+| ML-KEM-768 | decaps | **153.1** | 154.3 |
+
+### 5.2 Developer host (reference)
+
+**x86_64 Windows desktop.** Included for completeness only. Run-to-run variance
+on this host is large — two consecutive runs of the same binary reported ML-DSA
+key generation at 564 µs and 255 µs — so it is not a basis for precise
+comparison, and the device figures above are the ones to cite.
+
+| scheme | op | median (µs) |
+|---|---|---:|
+| ML-DSA-65 | keygen | 254.9 |
+| ML-DSA-65 | sign — hedged / deterministic | 784.6 / 814.6 |
+| ML-DSA-65 | verify | 169.4 |
+| ML-KEM-768 | keygen / encaps / decaps | 36.2 / 35.9 / 68.7 |
+
+### 5.3 Android emulator (artifact sanity check)
+
+**AVD, android-34, x86_64 on an x86_64 host.** This run only proves the compiled
+artifact executes correctly in the Android runtime (bionic, PIE, API 21 binary on
+API 34). It is **not** representative of ARM performance, and it predates the
+benchmark-harness correction described above, so its signing figure is a single
+fixed-message draw in deterministic mode.
+
+| scheme | op | median (µs) |
+|---|---|---:|
+| ML-DSA-65 | keygen / sign / verify | 348.9 / 733.3 / 358.0 |
+| ML-KEM-768 | keygen / encaps / decaps | 47.6 / 47.5 / 118.5 |
+
+### 5.4 Sizes
+
+Keys and outputs: ML-DSA-65 pk = 1952 B, sk(seed) = 32 B, sig = **3309 B**;
+ML-KEM-768 ek = 1184 B, sk(seed) = 64 B, ct = 1088 B, ss = 32 B.
+
+Stripped Android shared libraries, as built from this commit: arm64-v8a
+637,600 B, armeabi-v7a 378,952 B, x86_64 654,600 B (release, LTO,
+`strip = "symbols"`, NDK r26b, `minSdk 21`). Each library carries both
+schemes and the UniFFI scaffolding; a consumer that needs only one scheme
+can cut this down with the feature flags.
+
+### 5.5 Observations
+
+- Even on a mid-low phone, ML-DSA-65 signing (~1.8 ms) and verification
+  (~0.43 ms) are well within any interactive budget; ML-KEM-768 stays under
+  0.16 ms throughout. This is the core's cost; the FFI boundary is unmeasured
+  (§5.1), so the end-to-end figure in an app will be higher by some unknown
+  margin.
+- **Hedging is free.** On the phone, hedged signing measured 1834.2 µs against
+  1827.7 µs deterministic — a 0.4 % difference, inside the noise — and hedging
+  adds nothing to signature size. That removes the performance argument for
+  defaulting to deterministic signing; it does not by itself settle the security
+  question in §6-Q2.
+- Mean sits above median on the signing rows only. That is the rejection-sampling
+  tail, not scheduler noise: every other row has mean ≈ median.
+- The **size explosion** is the real cost: an ML-DSA-65 signature (3309 B) is
+  about 52× an ECDSA signature (64 B). This is the direct justification for the
+  planned compression work (half-aggregation, Merkle Tree Ladder Mode).
+
+## 6. Security considerations, limitations, open questions
+
+**Limitations (today):**
+
+- The wrapped RustCrypto crates carry upstream ACVP KATs but are **not
+  independently audited**.
+- **Constant-time behaviour on real ARM cores is not yet validated** (planned:
+  `dudect`-style testing — the methodology is itself an open question, Q5).
+- **The FFI boundary is untested.** The exported functions have Rust-level
+  tests, but the generated bindings, `.so` loading and JNI marshalling have
+  never been run from an Android application. Cross-compilation success is not
+  proof that the boundary works.
+- **Secret keys are not wiped once they leave the library.** The core zeroizes
+  its own stack copies of seed material and the backends zeroize their expanded
+  keys on drop, but keys are handed to callers as plain `Vec<u8>`, and every
+  copy a platform binding makes (a Kotlin `ByteArray`, for instance) is outside
+  our reach. See `SECURITY.md`.
+- No iOS build yet (needs macOS tooling).
+- The benchmark is single-thread micro-timing, not a battery / thermal /
+  multi-device matrix.
+- Only the category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
+
+**Open questions put to the PQC community:**
+
+1. Wrap un-audited RustCrypto, or adopt a formally verified stack (libcrux /
+   HACL\*) from day one? What are the practical trade-offs?
+2. We default to hedged ML-DSA and make deterministic signing an explicitly
+   named method. Is that the right split for a phone, and is exposing a
+   deterministic mode at all defensible once a protocol asks for reproducible
+   bytes?
+3. Is a cross-platform app-level library still worthwhile given native OS
+   ML-DSA, and where specifically?
+4. Are Merkle Tree Ladder Mode and ML-DSA half-aggregation mature enough to
+   build on today?
+5. What is current best practice for validating constant-time behaviour across
+   diverse ARM cores?
+
+These questions are being raised before the design is locked in. This report
+will be updated to reflect the outcome.
+
+## 7. Roadmap (abridged)
+
+Phase 1 — ML-DSA-65 + ML-KEM-768 core, KAT harness, Android FFI, real-device
+numbers — is **done**. Next: SLH-DSA; signature compression (half-aggregation,
+Merkle Tree Ladder Mode); battery/thermal-aware scheduling; iOS and Flutter
+bindings; sample applications; a multi-device benchmark matrix.
+
+## 8. License
+
+Dual-licensed under **MIT OR Apache-2.0**.
