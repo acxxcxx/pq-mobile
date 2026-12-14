@@ -13,7 +13,7 @@
 
 #![cfg(any(feature = "mldsa", feature = "mlkem"))]
 
-use pq_mobile_core::CryptoRng;
+use pq_mobile_core::{CryptoRng, Error};
 
 /// An RNG that replays a fixed byte string, for deterministic key generation
 /// from a known seed. Panics (via slice bounds) if more bytes are requested
@@ -31,10 +31,11 @@ impl<'a> FixedRng<'a> {
 }
 
 impl CryptoRng for FixedRng<'_> {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
         let end = self.pos + dest.len();
         dest.copy_from_slice(&self.data[self.pos..end]);
         self.pos = end;
+        Ok(())
     }
 }
 

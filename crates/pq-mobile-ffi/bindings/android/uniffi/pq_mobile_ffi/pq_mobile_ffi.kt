@@ -1239,6 +1239,15 @@ sealed class PqException: kotlin.Exception() {
     }
     
     /**
+     * A context string exceeded the scheme's maximum length (255 bytes for FIPS 204).
+     */
+    class ContextTooLong(
+        ) : PqException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
      * A key was malformed.
      */
     class InvalidKey(
@@ -1260,6 +1269,15 @@ sealed class PqException: kotlin.Exception() {
      * A ciphertext was malformed.
      */
     class BadCiphertext(
+        ) : PqException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * Signing failed.
+     */
+    class SigningFailed(
         ) : PqException() {
         override val message
             get() = ""
@@ -1300,11 +1318,13 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
 
         return when(buf.getInt()) {
             1 -> PqException.BadLength()
-            2 -> PqException.InvalidKey()
-            3 -> PqException.BadSignature()
-            4 -> PqException.BadCiphertext()
-            5 -> PqException.Rng()
-            6 -> PqException.Other()
+            2 -> PqException.ContextTooLong()
+            3 -> PqException.InvalidKey()
+            4 -> PqException.BadSignature()
+            5 -> PqException.BadCiphertext()
+            6 -> PqException.SigningFailed()
+            7 -> PqException.Rng()
+            8 -> PqException.Other()
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -1312,6 +1332,10 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     override fun allocationSize(value: PqException): ULong {
         return when(value) {
             is PqException.BadLength -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is PqException.ContextTooLong -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
@@ -1324,6 +1348,10 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
                 4UL
             )
             is PqException.BadCiphertext -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is PqException.SigningFailed -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
@@ -1344,24 +1372,32 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
                 buf.putInt(1)
                 Unit
             }
-            is PqException.InvalidKey -> {
+            is PqException.ContextTooLong -> {
                 buf.putInt(2)
                 Unit
             }
-            is PqException.BadSignature -> {
+            is PqException.InvalidKey -> {
                 buf.putInt(3)
                 Unit
             }
-            is PqException.BadCiphertext -> {
+            is PqException.BadSignature -> {
                 buf.putInt(4)
                 Unit
             }
-            is PqException.Rng -> {
+            is PqException.BadCiphertext -> {
                 buf.putInt(5)
                 Unit
             }
-            is PqException.Other -> {
+            is PqException.SigningFailed -> {
                 buf.putInt(6)
+                Unit
+            }
+            is PqException.Rng -> {
+                buf.putInt(7)
+                Unit
+            }
+            is PqException.Other -> {
+                buf.putInt(8)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

@@ -11,11 +11,12 @@ use pq_mobile_core::{CryptoRng, Error, KemScheme, SigScheme};
 /// Deterministic counter RNG — test-only, obviously not secure.
 struct CounterRng(u8);
 impl CryptoRng for CounterRng {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
         for b in dest {
             *b = self.0;
             self.0 = self.0.wrapping_add(1);
         }
+        Ok(())
     }
 }
 
@@ -29,7 +30,7 @@ impl SigScheme for EchoSig {
 
     fn keypair<R: CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, Vec<u8>), Error> {
         let mut k = [0u8; 1];
-        rng.fill_bytes(&mut k);
+        rng.fill_bytes(&mut k)?;
         Ok((k.to_vec(), k.to_vec()))
     }
 
@@ -62,7 +63,7 @@ impl KemScheme for EchoKem {
 
     fn keypair<R: CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, Vec<u8>), Error> {
         let mut k = [0u8; 1];
-        rng.fill_bytes(&mut k);
+        rng.fill_bytes(&mut k)?;
         Ok((k.to_vec(), k.to_vec()))
     }
 
@@ -107,4 +108,16 @@ fn error_displays() {
         got: 5,
     };
     assert_eq!(format!("{e}"), "bad length: expected 32 bytes, got 5");
+
+    let ctx = Error::ContextTooLong { max: 255, got: 256 };
+    assert_eq!(format!("{ctx}"), "context too long: max 255 bytes, got 256");
+    assert_eq!(format!("{}", Error::SigningFailed), "signing failed");
+    assert_eq!(format!("{}", Error::Rng), "randomness source failed");
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn error_implements_std_error() {
+    let err: &dyn std::error::Error = &Error::Rng;
+    assert_eq!(err.to_string(), "randomness source failed");
 }

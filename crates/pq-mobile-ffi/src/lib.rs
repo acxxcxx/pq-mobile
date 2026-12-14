@@ -14,13 +14,14 @@ uniffi::setup_scaffolding!();
 use pq_mobile_core::{
     CryptoRng, Error as CoreError, KemScheme, MlDsa65Scheme, MlKem768Scheme, SigScheme,
 };
+use zeroize::Zeroizing;
 
 /// OS-backed CSPRNG bridged to the core's [`CryptoRng`].
 struct OsRng;
 
 impl CryptoRng for OsRng {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        getrandom::fill(dest).expect("OS CSPRNG unavailable");
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), CoreError> {
+        getrandom::fill(dest).map_err(|_| CoreError::Rng)
     }
 }
 
@@ -29,12 +30,16 @@ impl CryptoRng for OsRng {
 pub enum PqError {
     /// An input had the wrong length for the scheme.
     BadLength,
+    /// A context string exceeded the scheme's maximum length (255 bytes for FIPS 204).
+    ContextTooLong,
     /// A key was malformed.
     InvalidKey,
     /// A signature was malformed.
     BadSignature,
     /// A ciphertext was malformed.
     BadCiphertext,
+    /// Signing failed.
+    SigningFailed,
     /// The OS randomness source failed.
     Rng,
     /// Any other core error.
@@ -45,9 +50,11 @@ impl core::fmt::Display for PqError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let s = match self {
             PqError::BadLength => "bad length",
+            PqError::ContextTooLong => "context too long",
             PqError::InvalidKey => "invalid key",
             PqError::BadSignature => "malformed signature",
             PqError::BadCiphertext => "malformed ciphertext",
+            PqError::SigningFailed => "signing failed",
             PqError::Rng => "randomness source failed",
             PqError::Other => "cryptographic operation failed",
         };
@@ -61,9 +68,11 @@ impl From<CoreError> for PqError {
     fn from(e: CoreError) -> Self {
         match e {
             CoreError::BadLength { .. } => PqError::BadLength,
+            CoreError::ContextTooLong { .. } => PqError::ContextTooLong,
             CoreError::InvalidPublicKey | CoreError::InvalidSecretKey => PqError::InvalidKey,
             CoreError::MalformedSignature | CoreError::VerificationFailed => PqError::BadSignature,
             CoreError::MalformedCiphertext => PqError::BadCiphertext,
+            CoreError::SigningFailed => PqError::SigningFailed,
             CoreError::Rng => PqError::Rng,
             _ => PqError::Other,
         }
@@ -107,6 +116,7 @@ pub fn mldsa65_keypair() -> Result<KeyPair, PqError> {
 /// verify. This is the one you want unless a protocol demands otherwise.
 #[uniffi::export]
 pub fn mldsa65_sign(secret_key: Vec<u8>, msg: Vec<u8>, ctx: Vec<u8>) -> Result<Vec<u8>, PqError> {
+    let secret_key = Zeroizing::new(secret_key);
     Ok(MlDsa65Scheme::sign(&mut OsRng, &secret_key, &msg, &ctx)?)
 }
 
@@ -122,6 +132,7 @@ pub fn mldsa65_sign_deterministic(
     msg: Vec<u8>,
     ctx: Vec<u8>,
 ) -> Result<Vec<u8>, PqError> {
+    let secret_key = Zeroizing::new(secret_key);
     Ok(MlDsa65Scheme::sign_deterministic(&secret_key, &msg, &ctx)?)
 }
 
@@ -166,6 +177,7 @@ pub fn mlkem768_encapsulate(public_key: Vec<u8>) -> Result<Encapsulation, PqErro
 /// Decapsulate a shared secret with an ML-KEM-768 seed secret key.
 #[uniffi::export]
 pub fn mlkem768_decapsulate(secret_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, PqError> {
+    let secret_key = Zeroizing::new(secret_key);
     Ok(MlKem768Scheme::decapsulate(&secret_key, &ciphertext)?)
 }
 
@@ -223,6 +235,8 @@ mod tests {
 
     #[test]
     fn malformed_input_maps_to_a_typed_error() {
+        let kp = mldsa65_keypair().unwrap();
+
         assert!(matches!(
             mldsa65_sign(vec![0u8; 7], b"m".to_vec(), vec![]),
             Err(PqError::BadLength)
@@ -231,15 +245,67 @@ mod tests {
             mldsa65_verify(vec![0u8; 7], b"m".to_vec(), vec![], vec![0u8; 3309]),
             Err(PqError::BadLength)
         ));
-        // FIPS 204 caps the context string at 255 bytes.
+        // FIPS 204 caps the context string at 255 bytes on sign and verify alike.
         assert!(matches!(
-            mldsa65_sign(vec![0u8; 32], b"m".to_vec(), vec![0u8; 256]),
+            mldsa65_sign(kp.secret_key.clone(), b"m".to_vec(), vec![0u8; 256]),
+            Err(PqError::ContextTooLong)
+        ));
+        assert!(matches!(
+            mldsa65_sign_deterministic(kp.secret_key.clone(), b"m".to_vec(), vec![0u8; 256]),
+            Err(PqError::ContextTooLong)
+        ));
+        let sig = mldsa65_sign(kp.secret_key, b"m".to_vec(), vec![]).unwrap();
+        assert!(matches!(
+            mldsa65_verify(kp.public_key.clone(), b"m".to_vec(), vec![0u8; 256], sig),
+            Err(PqError::ContextTooLong)
+        ));
+        // Well-sized but structurally malformed signature -> BadSignature, not Ok(false).
+        assert!(matches!(
+            mldsa65_verify(kp.public_key, b"m".to_vec(), vec![], vec![0xFFu8; 3309]),
+            Err(PqError::BadSignature)
+        ));
+        // ML-KEM-768 bad public key length and malformed public key (coefficients >= q).
+        assert!(matches!(
+            mlkem768_encapsulate(vec![0u8; 7]),
             Err(PqError::BadLength)
+        ));
+        assert!(matches!(
+            mlkem768_encapsulate(vec![0xFFu8; 1184]),
+            Err(PqError::InvalidKey)
         ));
         assert!(matches!(
             mlkem768_decapsulate(vec![0u8; 7], vec![0u8; 1088]),
             Err(PqError::BadLength)
         ));
+    }
+
+    #[test]
+    fn core_error_mapping_and_display_cover_all_variants() {
+        let cases = [
+            (
+                CoreError::BadLength {
+                    expected: 32,
+                    got: 7,
+                },
+                "bad length",
+            ),
+            (
+                CoreError::ContextTooLong { max: 255, got: 256 },
+                "context too long",
+            ),
+            (CoreError::InvalidPublicKey, "invalid key"),
+            (CoreError::InvalidSecretKey, "invalid key"),
+            (CoreError::MalformedSignature, "malformed signature"),
+            (CoreError::VerificationFailed, "malformed signature"),
+            (CoreError::MalformedCiphertext, "malformed ciphertext"),
+            (CoreError::SigningFailed, "signing failed"),
+            (CoreError::Rng, "randomness source failed"),
+        ];
+        for (core_err, expected_msg) in cases {
+            let ffi_err = PqError::from(core_err);
+            assert_eq!(ffi_err.to_string(), expected_msg);
+        }
+        assert_eq!(PqError::Other.to_string(), "cryptographic operation failed");
     }
 
     #[test]
