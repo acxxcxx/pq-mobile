@@ -8,7 +8,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - `pq-mobile-core` (`no_std` + `alloc`): unified `SigScheme` / `KemScheme` traits,
-  `Error`, and a minimal `CryptoRng` abstraction.
+  `Error` (including `ContextTooLong`, `SigningFailed`, and `Rng`), and a minimal
+  fallible `CryptoRng` abstraction.
 - **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203) behind the `mldsa` /
   `mlkem` feature flags, wrapping the vetted RustCrypto `ml-dsa` and `ml-kem`
   crates. Seed-based secret keys (32 B / 64 B) and ML-KEM encapsulation over the
@@ -19,21 +20,26 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Hedging is the conservative default on mobile, where deterministic lattice
   signing is the mode exposed to fault-injection attacks; reproducible bytes
   remain available for protocols that require them.
-- FIPS 204 context string (`ctx`) parameter on `SigScheme::sign` / `verify`,
-  length-checked against the 255-byte bound before reaching the backend.
+- FIPS 204 context string (`ctx`) parameter on `SigScheme::sign` /
+  `sign_deterministic` / `verify`, length-checked against the 255-byte bound
+  before reaching the backend (`Error::ContextTooLong` /
+  `PqError::ContextTooLong`).
 - Known-answer tests: LAMPS key-generation vectors plus NIST ACVP key-generation
   (25 ML-DSA + 25 ML-KEM) and ML-DSA signature-verification (3 accept / 12 reject)
   vectors.
 - `pq-mobile-ffi` (UniFFI 0.29): one byte-oriented API over the core, with
-  generated Kotlin bindings and a host-side `uniffi-bindgen` CLI.
+  generated Kotlin bindings, fallible OS CSPRNG error mapping (`PqError::Rng`,
+  no panic across FFI), and a host-side `uniffi-bindgen` CLI.
 - `pq-mobile-bench`: single-thread timing harness, labelled with the compiled
   target so the same binary reports honestly on host or on an Android device.
   Reports both ML-DSA signing modes (`sign/hdg`, `sign/det`).
 - Android cross-compilation producing `arm64-v8a`, `armeabi-v7a`, and `x86_64`
   shared libraries via `cargo-ndk` (NDK r26b, minSdk 21).
-- Seed material is zeroized: the core wipes its own stack copies, and the
-  backends' `zeroize` features are enabled so expanded keys are cleared on drop.
-  Secret keys handed to a caller as `Vec<u8>` remain the caller's to clear.
+- Secret material is zeroized internally: the core wipes its own stack copies
+  of seeds, shared secrets, and pre-drawn randomness, `pq-mobile-ffi` zeroizes
+  incoming `secret_key` buffers, and the backends' `zeroize` features are
+  enabled so expanded keys are cleared on drop. Secret keys handed to a caller
+  as `Vec<u8>` remain the caller's to clear.
 - `#![forbid(unsafe_code)]` on all three crates (there was no `unsafe`; the
   compiler now enforces it).
 - Tests for the `pq-mobile-ffi` exports: round-trips, signing-mode selection,
@@ -43,9 +49,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `SECURITY.md`: private vulnerability reporting, plus an explicit list of what
   is *not* established (no independent audit, constant-time unverified, FFI path
   unexercised).
-- GitHub Actions CI covering formatting, Clippy (with and without features),
-  tests, rustdoc, a `no_std` build for `thumbv7em-none-eabihf`, the MSRV, and
-  the three-ABI Android cross-compile.
+- GitHub Actions CI covering formatting, Clippy (with schemes, without
+  features, `--features std`, and `pq-mobile-ffi --features cli`), tests
+  (including `--features std`), a Kotlin bindings drift check, rustdoc, a
+  `no_std` build for `thumbv7em-none-eabihf`, the MSRV build and test
+  compilation, and the three-ABI Android cross-compile.
 - `.gitattributes` normalizing line endings and marking the raw KAT vectors
   binary.
 

@@ -8,12 +8,14 @@ artifacts — regenerate them; do not hand-edit.
 ```sh
 cargo build -p pq-mobile-ffi
 cargo run -p pq-mobile-ffi --features cli --bin uniffi-bindgen -- \
-    generate --library target/debug/pq_mobile_ffi.dll \
+    generate --no-format --library target/debug/pq_mobile_ffi.dll \
     --language kotlin --out-dir crates/pq-mobile-ffi/bindings/android
 ```
 
 (`--language swift` / `python` for the other targets. On Linux/macOS the library
-is `libpq_mobile_ffi.so` / `.dylib`.)
+is `libpq_mobile_ffi.so` / `.dylib`. Pass `--no-format` so output stays
+byte-for-byte deterministic regardless of whether `ktlint` is installed locally,
+matching CI.)
 
 Current output: `android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt` — `KeyPair`,
 `Encapsulation`, `PqException`, and `mldsa65Keypair/Sign/SignDeterministic/Verify`,
