@@ -181,10 +181,11 @@ can cut this down with the feature flags.
   never been run from an Android application. Cross-compilation success is not
   proof that the boundary works.
 - **Secret keys are not wiped once they leave the library.** The core zeroizes
-  its own stack copies of seed material and the backends zeroize their expanded
-  keys on drop, but keys are handed to callers as plain `Vec<u8>`, and every
-  copy a platform binding makes (a Kotlin `ByteArray`, for instance) is outside
-  our reach. See `SECURITY.md`.
+  its own stack copies of seed material, shared secrets, and pre-drawn
+  randomness, the FFI layer zeroizes incoming `secret_key` buffers, and the
+  backends zeroize their expanded keys on drop, but keys are handed to callers
+  as plain `Vec<u8>`, and every copy a platform binding makes (a Kotlin
+  `ByteArray`, for instance) is outside our reach. See `SECURITY.md`.
 - No iOS build yet (needs macOS tooling).
 - The benchmark is single-thread micro-timing, not a battery / thermal /
   multi-device matrix.
