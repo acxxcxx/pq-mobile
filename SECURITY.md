@@ -52,11 +52,12 @@ the impact is worse than described, but the facts below are not news.
 
 - **Secret keys are not wiped by this library once they leave it.** Keys are
   returned as plain `Vec<u8>` in seed form (32 B for ML-DSA-65, 64 B for
-  ML-KEM-768). Internally we zeroize our own stack copies and the backends
-  zeroize their expanded keys on drop, but the `Vec` handed to the caller — and
-  every copy a platform binding makes of it, such as a Kotlin `ByteArray` — is
-  the caller's to clear. Over the UniFFI boundary that copy is unavoidable
-  today. Treat secret keys as hot memory and clear them yourself.
+  ML-KEM-768). Internally we zeroize our own stack copies (including shared
+  secrets and pre-drawn randomness), incoming FFI `secret_key` buffers, and the
+  backends zeroize their expanded keys on drop, but the `Vec` handed to the
+  caller — and every copy a platform binding makes of it, such as a Kotlin
+  `ByteArray` — is the caller's to clear. Over the UniFFI boundary that copy is
+  unavoidable today. Treat secret keys as hot memory and clear them yourself.
 - **The FFI boundary has not been exercised on a device.** The library
   cross-compiles to the three common Android ABIs and the Rust core has been
   benchmarked on real ARM hardware as a native binary. The exported functions

@@ -13,14 +13,14 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use pq_mobile_core::{CryptoRng, KemScheme, MlDsa65Scheme, MlKem768Scheme, SigScheme};
+use pq_mobile_core::{CryptoRng, Error, KemScheme, MlDsa65Scheme, MlKem768Scheme, SigScheme};
 
 /// SplitMix64-based RNG. Fast and fine for benchmarking key/nonce generation;
 /// NOT a production CSPRNG.
 struct BenchRng(u64);
 
 impl CryptoRng for BenchRng {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
         for b in dest.iter_mut() {
             self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
             let mut z = self.0;
@@ -29,6 +29,7 @@ impl CryptoRng for BenchRng {
             z ^= z >> 31;
             *b = (z & 0xff) as u8;
         }
+        Ok(())
     }
 }
 

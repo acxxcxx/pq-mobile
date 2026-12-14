@@ -36,11 +36,33 @@ jobs:
       - name: Clippy (core, no features)
         run: cargo clippy -p pq-mobile-core --no-default-features --all-targets -- -D warnings
 
+      - name: Clippy (core, std)
+        run: cargo clippy -p pq-mobile-core --no-default-features --features std --all-targets -- -D warnings
+
+      - name: Clippy (ffi, cli)
+        run: cargo clippy -p pq-mobile-ffi --features cli --all-targets -- -D warnings
+
       - name: Tests (schemes + known-answer tests)
         run: cargo test --workspace --features mldsa,mlkem
 
       - name: Tests (core, no features)
         run: cargo test -p pq-mobile-core --no-default-features
+
+      - name: Tests (core, std)
+        run: cargo test -p pq-mobile-core --no-default-features --features std
+
+      # Keep the committed Kotlin bindings in sync with the UniFFI surface so
+      # the two cannot silently drift across PRs.
+      - name: Kotlin bindings up to date
+        run: |
+          cargo build -p pq-mobile-ffi
+          tmp_dir=$(mktemp -d)
+          cargo run -p pq-mobile-ffi --features cli --bin uniffi-bindgen -- \
+            generate --no-format --library target/debug/libpq_mobile_ffi.so \
+            --language kotlin --out-dir "$tmp_dir"
+          diff -u \
+            crates/pq-mobile-ffi/bindings/android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt \
+            "$tmp_dir/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt"
 
       - name: Documentation builds without warnings
         run: cargo doc --no-deps --workspace --features mldsa,mlkem
@@ -72,6 +94,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.89
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --workspace --features mldsa,mlkem
+      - run: cargo test --no-run --workspace --features mldsa,mlkem
 
   android:
     name: Android cross-compile (3 ABIs)

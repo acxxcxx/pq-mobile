@@ -8,14 +8,14 @@
 
 #![cfg(any(feature = "mldsa", feature = "mlkem"))]
 
-use pq_mobile_core::CryptoRng;
+use pq_mobile_core::{CryptoRng, Error};
 
 /// xorshift64 test RNG — deterministic across runs, adequate entropy spread for
 /// functional tests. Not for production.
 struct TestRng(u64);
 
 impl CryptoRng for TestRng {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
         for b in dest.iter_mut() {
             let mut x = self.0;
             x ^= x << 13;
@@ -24,12 +24,23 @@ impl CryptoRng for TestRng {
             self.0 = x;
             *b = (x & 0xff) as u8;
         }
+        Ok(())
+    }
+}
+
+/// Test RNG that always fails (after touching `dest`, simulating a partial write).
+struct FailingRng;
+
+impl CryptoRng for FailingRng {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
+        dest.fill(0xAA);
+        Err(Error::Rng)
     }
 }
 
 #[cfg(feature = "mldsa")]
 mod mldsa {
-    use super::TestRng;
+    use super::{FailingRng, TestRng};
     use pq_mobile_core::{Error, MlDsa65Scheme, SigScheme};
 
     #[test]
@@ -97,21 +108,27 @@ mod mldsa {
             Err(Error::VerificationFailed)
         );
 
-        // FIPS 204 caps ctx at 255 bytes; both modes must say so precisely.
+        // Maximum FIPS 204 context length (255 bytes) must succeed across all paths.
+        let max_ctx = [0x42u8; 255];
+        let sig_max = MlDsa65Scheme::sign(&mut rng, &sk, msg, &max_ctx).unwrap();
+        assert!(MlDsa65Scheme::verify(&pk, msg, &max_ctx, &sig_max).is_ok());
+        let sig_det_max = MlDsa65Scheme::sign_deterministic(&sk, msg, &max_ctx).unwrap();
+        assert!(MlDsa65Scheme::verify(&pk, msg, &max_ctx, &sig_det_max).is_ok());
+
+        // FIPS 204 caps ctx at 255 bytes; sign, deterministic sign, and verify
+        // must all reject an over-long context with ContextTooLong.
         let too_long = [0u8; 256];
         assert_eq!(
             MlDsa65Scheme::sign(&mut rng, &sk, msg, &too_long),
-            Err(Error::BadLength {
-                expected: 255,
-                got: 256
-            })
+            Err(Error::ContextTooLong { max: 255, got: 256 })
         );
         assert_eq!(
             MlDsa65Scheme::sign_deterministic(&sk, msg, &too_long),
-            Err(Error::BadLength {
-                expected: 255,
-                got: 256
-            })
+            Err(Error::ContextTooLong { max: 255, got: 256 })
+        );
+        assert_eq!(
+            MlDsa65Scheme::verify(&pk, msg, &too_long, &sig),
+            Err(Error::ContextTooLong { max: 255, got: 256 })
         );
     }
 
@@ -130,22 +147,54 @@ mod mldsa {
 
     #[test]
     fn verify_rejects_bad_lengths() {
-        assert!(matches!(
+        assert_eq!(
             MlDsa65Scheme::verify(
                 &[0u8; 10],
                 b"x",
                 &[],
                 &[0u8; MlDsa65Scheme::SIGNATURE_MAX_LEN]
             ),
-            Err(Error::BadLength { .. })
-        ));
+            Err(Error::BadLength {
+                expected: MlDsa65Scheme::PUBLIC_KEY_LEN,
+                got: 10
+            })
+        );
+        assert_eq!(
+            MlDsa65Scheme::verify(&[0u8; MlDsa65Scheme::PUBLIC_KEY_LEN], b"x", &[], &[0u8; 10]),
+            Err(Error::BadLength {
+                expected: MlDsa65Scheme::SIGNATURE_MAX_LEN,
+                got: 10
+            })
+        );
+    }
+
+    #[test]
+    fn verify_rejects_malformed_signature() {
+        let mut rng = TestRng(11);
+        let (pk, _sk) = MlDsa65Scheme::keypair(&mut rng).unwrap();
+        assert_eq!(
+            MlDsa65Scheme::verify(&pk, b"x", &[], &[0xFFu8; MlDsa65Scheme::SIGNATURE_MAX_LEN]),
+            Err(Error::MalformedSignature)
+        );
+    }
+
+    #[test]
+    fn rng_failure_propagates() {
+        assert_eq!(MlDsa65Scheme::keypair(&mut FailingRng), Err(Error::Rng));
+
+        let mut rng = TestRng(12);
+        let (_pk, sk) = MlDsa65Scheme::keypair(&mut rng).unwrap();
+        assert_eq!(
+            MlDsa65Scheme::sign(&mut FailingRng, &sk, b"msg", &[]),
+            Err(Error::Rng)
+        );
     }
 }
 
 #[cfg(feature = "mlkem")]
 mod mlkem {
-    use super::TestRng;
-    use pq_mobile_core::{KemScheme, MlKem768Scheme};
+    use super::{FailingRng, TestRng};
+    use pq_mobile_core::{Error, KemScheme, MlKem768Scheme};
 
     #[test]
     fn roundtrip_and_lengths() {
@@ -175,5 +224,52 @@ mod mlkem {
         ct[0] ^= 0x01;
         let ss_bad = MlKem768Scheme::decapsulate(&sk, &ct).unwrap();
         assert_ne!(ss_enc, ss_bad);
+    }
+
+    #[test]
+    fn encapsulate_rejects_bad_length_and_malformed_public_key() {
+        let mut rng = TestRng(100);
+        assert_eq!(
+            MlKem768Scheme::encapsulate(&mut rng, &[0u8; 10]),
+            Err(Error::BadLength {
+                expected: MlKem768Scheme::PUBLIC_KEY_LEN,
+                got: 10
+            })
+        );
+        // All-0xFF 1184-byte key fails the FIPS 203 modulus check (coefficients >= q).
+        assert_eq!(
+            MlKem768Scheme::encapsulate(&mut rng, &[0xFFu8; MlKem768Scheme::PUBLIC_KEY_LEN]),
+            Err(Error::InvalidPublicKey)
+        );
+    }
+
+    #[test]
+    fn decapsulate_rejects_bad_lengths() {
+        assert_eq!(
+            MlKem768Scheme::decapsulate(&[0u8; 10], &[0u8; MlKem768Scheme::CIPHERTEXT_LEN]),
+            Err(Error::BadLength {
+                expected: MlKem768Scheme::SECRET_KEY_LEN,
+                got: 10
+            })
+        );
+        assert_eq!(
+            MlKem768Scheme::decapsulate(&[0u8; MlKem768Scheme::SECRET_KEY_LEN], &[0u8; 10]),
+            Err(Error::BadLength {
+                expected: MlKem768Scheme::CIPHERTEXT_LEN,
+                got: 10
+            })
+        );
+    }
+
+    #[test]
+    fn rng_failure_propagates() {
+        assert_eq!(MlKem768Scheme::keypair(&mut FailingRng), Err(Error::Rng));
+
+        let mut rng = TestRng(101);
+        let (pk, _sk) = MlKem768Scheme::keypair(&mut rng).unwrap();
+        assert_eq!(
+            MlKem768Scheme::encapsulate(&mut FailingRng, &pk),
+            Err(Error::Rng)
+        );
     }
 }

@@ -5,9 +5,14 @@
 //! entropy source the platform offers without adopting the wider ecosystem.
 //!
 //! The wrapped crates do insist on `rand_core` for their randomized entry
-//! points (hedged ML-DSA signing, ML-KEM encapsulation). `RngAdapter` bridges
-//! the two internally, so `rand_core` is a private implementation detail
-//! pulled in only by the `mldsa` / `mlkem` features.
+//! points (hedged ML-DSA signing, ML-KEM encapsulation). `FixedBufRng` bridges
+//! the two internally by pre-drawing the exact fixed-size randomness required
+//! by FIPS 203/204 through the fallible [`CryptoRng`] first — so entropy
+//! failures surface cleanly as [`Error::Rng`] without panicking — and zeroizing
+//! the temporary buffer on drop. `rand_core` stays a private implementation
+//! detail pulled in only by the `mldsa` / `mlkem` features.
+
+use crate::error::Error;
 
 /// A cryptographically secure source of random bytes.
 ///
@@ -15,52 +20,103 @@
 /// randomness. A non-cryptographic PRNG must not implement this trait.
 pub trait CryptoRng {
     /// Fill `dest` completely with random bytes.
-    fn fill_bytes(&mut self, dest: &mut [u8]);
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Rng`] if the underlying entropy source fails.
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error>;
 }
 
 impl<T: CryptoRng + ?Sized> CryptoRng for &mut T {
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
         (**self).fill_bytes(dest)
     }
 }
 
 #[cfg(any(feature = "mldsa", feature = "mlkem"))]
-pub(crate) use adapter::RngAdapter;
+pub(crate) use adapter::FixedBufRng;
 
 #[cfg(any(feature = "mldsa", feature = "mlkem"))]
 mod adapter {
     use super::CryptoRng;
+    use crate::error::Error;
     use core::convert::Infallible;
+    use zeroize::Zeroize;
 
-    /// Adapts a [`CryptoRng`] to `rand_core` 0.10 so the wrapped crates'
-    /// blessed randomized APIs can be used without leaking `rand_core` into
-    /// this crate's public surface.
+    /// Pre-drawn fixed-size randomness buffer adapted to `rand_core` 0.10.
     ///
-    /// The error type is [`Infallible`]: [`CryptoRng::fill_bytes`] cannot fail
-    /// by contract, so a failure here would be a broken implementor, not a
-    /// recoverable condition.
-    pub(crate) struct RngAdapter<'a, R: CryptoRng + ?Sized>(pub(crate) &'a mut R);
+    /// Drawing entropy up front through the fallible [`CryptoRng::fill_bytes`]
+    /// lets both hedged ML-DSA-65 (32-byte `rnd`, FIPS 204) and ML-KEM-768
+    /// encapsulation (32-byte `m`, FIPS 203) propagate [`Error::Rng`] cleanly
+    /// while still calling the backend crates' blessed randomized entry points
+    /// (which either require an infallible `rand_core::CryptoRng` or collapse
+    /// RNG errors into an opaque backend error).
+    ///
+    /// Consumed bytes are wiped immediately and the full buffer is zeroized on
+    /// drop, including when filling fails partway through.
+    pub(crate) struct FixedBufRng<const N: usize> {
+        buf: [u8; N],
+        pos: usize,
+    }
 
-    impl<R: CryptoRng + ?Sized> rand_core::TryRng for RngAdapter<'_, R> {
+    impl<const N: usize> FixedBufRng<N> {
+        /// Draw `N` bytes from `rng` into a zeroizing buffer.
+        pub(crate) fn from_rng<R: CryptoRng + ?Sized>(rng: &mut R) -> Result<Self, Error> {
+            let mut this = Self {
+                buf: [0u8; N],
+                pos: 0,
+            };
+            rng.fill_bytes(&mut this.buf)?;
+            Ok(this)
+        }
+
+        fn take_bytes(&mut self, dst: &mut [u8]) {
+            let end = self
+                .pos
+                .checked_add(dst.len())
+                .expect("FixedBufRng offset overflow");
+            assert!(
+                end <= N,
+                "FixedBufRng exhausted: requested {} bytes with only {} remaining",
+                dst.len(),
+                N - self.pos
+            );
+            dst.copy_from_slice(&self.buf[self.pos..end]);
+            self.buf[self.pos..end].zeroize();
+            self.pos = end;
+        }
+    }
+
+    impl<const N: usize> Drop for FixedBufRng<N> {
+        fn drop(&mut self) {
+            self.buf.zeroize();
+        }
+    }
+
+    impl<const N: usize> rand_core::TryRng for FixedBufRng<N> {
         type Error = Infallible;
 
         fn try_next_u32(&mut self) -> Result<u32, Infallible> {
             let mut b = [0u8; 4];
-            self.0.fill_bytes(&mut b);
-            Ok(u32::from_le_bytes(b))
+            self.take_bytes(&mut b);
+            let out = u32::from_le_bytes(b);
+            b.zeroize();
+            Ok(out)
         }
 
         fn try_next_u64(&mut self) -> Result<u64, Infallible> {
             let mut b = [0u8; 8];
-            self.0.fill_bytes(&mut b);
-            Ok(u64::from_le_bytes(b))
+            self.take_bytes(&mut b);
+            let out = u64::from_le_bytes(b);
+            b.zeroize();
+            Ok(out)
         }
 
         fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Infallible> {
-            self.0.fill_bytes(dst);
+            self.take_bytes(dst);
             Ok(())
         }
     }
 
-    impl<R: CryptoRng + ?Sized> rand_core::TryCryptoRng for RngAdapter<'_, R> {}
+    impl<const N: usize> rand_core::TryCryptoRng for FixedBufRng<N> {}
 }

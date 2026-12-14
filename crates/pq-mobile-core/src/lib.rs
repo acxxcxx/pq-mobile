@@ -34,6 +34,8 @@
 #![warn(rust_2018_idioms)]
 
 extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
 
 pub mod error;
 pub mod kem;
