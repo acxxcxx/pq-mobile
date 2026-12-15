@@ -444,14 +444,14 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "pq-mobile-bench"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "pq-mobile-core",
 ]
 
 [[package]]
 name = "pq-mobile-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ml-dsa",
  "ml-kem",
@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "pq-mobile-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "getrandom",
  "pq-mobile-core",

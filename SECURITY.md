@@ -3,8 +3,8 @@
 ## Status of this library
 
 **Do not use pq-mobile to protect anything of value yet.** It is pre-release
-software: no version has been tagged, all crates are `publish = false`, and the
-API can still change. Two properties a cryptographic library is normally
+software: `v0.1.0` is a GitHub pre-release only, the crates are
+`publish = false` (not on crates.io), and the API can still change. Two properties a cryptographic library is normally
 expected to have are **not** established here:
 
 - **The implementations are not independently audited.** The core wraps the

@@ -1,6 +1,6 @@
 [package]
 name = "pq-mobile-core"
-version = "0.0.0"
+version = "0.1.0"
 description = "Post-quantum signatures and KEM core for mobile: no_std traits plus ML-DSA-65 (FIPS 204) and ML-KEM-768 (FIPS 203) behind feature flags, wrapping vetted RustCrypto crates."
 edition.workspace = true
 license.workspace = true

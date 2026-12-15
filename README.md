@@ -102,9 +102,11 @@ cd android
 ./gradlew :pq-mobile:connectedDebugAndroidTest  # JNI tests, needs a device/emulator
 ```
 
-No release is published yet. Until one is, consume the Maven layout from
-`build/repo` (or `publishToMavenLocal`), as
-`io.github.armaxlab:pq-mobile-android:<version>`. Then:
+The `v0.1.0` pre-release on GitHub carries this Maven layout (AAR, POM,
+sources) as `io.github.armaxlab:pq-mobile-android:0.1.0`; it is not on Maven
+Central. Unzip it into a local directory and add that directory as a Maven
+repository, or build it yourself as above (or with `publishToMavenLocal`).
+Then:
 
 ```kotlin
 import uniffi.pq_mobile_ffi.*
@@ -144,5 +146,10 @@ not only for exceptions. `android/sample` is a complete minimal consumer.
 
 ## License
 
+Copyright 2026 armaxlab.
+
 Dual-licensed under **MIT OR Apache-2.0**; both `LICENSE-MIT` and
 `LICENSE-APACHE` are included. You may use this software under either license.
+`LICENSE-APACHE` is the unmodified license text: the `[yyyy] [name of copyright
+owner]` line in its appendix is the template for per-file notices, not a field
+left blank.
