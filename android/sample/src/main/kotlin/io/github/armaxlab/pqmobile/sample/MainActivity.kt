@@ -15,6 +15,8 @@ import uniffi.pq_mobile_ffi.mlkem768Keypair
 /**
  * Signs, verifies and runs a KEM exchange once, off the main thread, and logs
  * one line tagged `PqMobileSample`: `SELF-CHECK PASS` or `SELF-CHECK FAIL`.
+ * Launched with `--ez timing true`, it then logs end-to-end timings
+ * (lines starting `TIMING`), see [Timing].
  */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,6 +34,11 @@ class MainActivity : Activity() {
             }
             Log.i(TAG, result)
             runOnUiThread { view.text = result }
+            if (intent.getBooleanExtra("timing", false) && result.startsWith("SELF-CHECK PASS")) {
+                val lines = Timing.run()
+                lines.forEach { Log.i(TAG, it) }
+                runOnUiThread { view.text = (listOf(result) + lines).joinToString("\n") }
+            }
         }.start()
     }
 

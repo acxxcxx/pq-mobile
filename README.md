@@ -18,8 +18,8 @@ sign and verify with NIST post-quantum schemes.
 
 > ⚠️ **Pre-release: do not use this to protect anything of value.** The wrapped
 > implementations are not independently audited, constant-time behaviour is only
-> partly verified ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)), and the Android FFI path has been tested on an emulator
-> but not yet on a physical device. Read [`SECURITY.md`](SECURITY.md) first.
+> partly verified ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)), and the Android FFI path has been tested on one phone
+> and an emulator, not on a device matrix. Read [`SECURITY.md`](SECURITY.md) first.
 
 A technical report — design decisions and their rationale, conformance testing,
 measured benchmarks, limitations and the open design questions — is in
@@ -119,7 +119,10 @@ val enc = mlkem768Encapsulate(kem.publicKey)      // ciphertext 1088 B, secret 3
 val ss = mlkem768Decapsulate(kem.secretKey, enc.ciphertext)
 ```
 
-Every call is synchronous CPU work: run it off the main thread.
+Every call is synchronous CPU work: run it off the main thread. Through JNI
+each call costs roughly 0.2–2.6 ms on a mid-range phone (see
+[`docs/REPORT.md`](docs/REPORT.md) §5.6), and a thrown `PqException` alone
+costs about 0.4 ms, so check input lengths before calling in hot paths.
 `mldsa65Verify` returns `false` for a well-formed signature that does not
 verify and throws `PqException` only for malformed input, so check the result,
 not only for exceptions. `android/sample` is a complete minimal consumer.

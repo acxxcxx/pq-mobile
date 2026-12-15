@@ -49,7 +49,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instrumented tests below.
 - `SECURITY.md`: private vulnerability reporting, plus an explicit list of what
   is *not* established (no independent audit, constant-time only partly verified, FFI path
-  tested on an emulator only).
+  tested on one phone and an emulator).
 - GitHub Actions CI covering formatting, Clippy (with schemes, without
   features, `--features std`, and `pq-mobile-ffi --features cli`), tests
   (including `--features std`), a Kotlin bindings drift check, rustdoc, a
@@ -72,6 +72,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   percentile cropping) with a positive control, null tests and fixed-vs-fixed
   diagnostics. Results from both core types of a Snapdragon 680 are in
   `docs/CONSTANT_TIME.md`, raw output in `docs/results/`.
+- End-to-end JNI results on a physical phone (Redmi Note 11, arm64-v8a,
+  Android 13): the 11 instrumented JNI tests and the R8-minified sample pass;
+  a `--ez timing true` mode in the sample app measures each export from a
+  release build. JNI adds roughly 140-440 µs a call (ML-KEM about 3x native,
+  ML-DSA 1.3-2x); `docs/REPORT.md` §5.6, raw output in `docs/results/`.
 - `docs/SECURITY_REVIEW.md`: an internal (not independent) review of this
   repository's code, its dependencies (`cargo audit`), and the timing results.
 - `.gitattributes` normalizing line endings and marking the raw KAT vectors
@@ -89,9 +94,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   by this code. Verified by CI.
 - `Cargo.lock` is committed: the workspace ships binaries, and the benchmark
   figures are only reproducible against a fixed dependency set.
-- The benchmark figures in `docs/REPORT.md` are the **Rust core as a native
-  binary**. The `.so` + UniFFI + JNI path is excluded (it is tested, but not timed), so
-  the end-to-end cost in an app is higher by an unmeasured margin.
+- `docs/REPORT.md` §5.1-5.5 time the **Rust core as a native binary**; §5.6
+  times the same operations from a release app through JNI, which is
+  1.3-3.8x slower.
 - The wrapped PQC crates carry upstream ACVP KATs but are **not** independently
   audited.
 - `no_std` is verified by building for `thumbv7em-none-eabihf`, both bare and

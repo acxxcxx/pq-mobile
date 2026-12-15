@@ -1,0 +1,38 @@
+# pq-mobile end-to-end timing through JNI, release (R8, non-debuggable) sample app
+# Device: Xiaomi Redmi Note 11 (2201117TY), Snapdragon 680 (SM6225), Android 13 / API 33, arm64-v8a
+# Started with: adb shell am start -n io.github.armaxlab.pqmobile.sample/.MainActivity --ez timing true
+# Not pinned to a core (an app cannot be pinned from adb); battery charging, 7 %, 23-24 C
+# Date (UTC): 2026-12-15
+--- run 1
+SELF-CHECK PASS (sig 3309 B, ct 1088 B)
+TIMING release app on Xiaomi 2201117TY, API 33, arm64-v8a, median of 200 (µs)
+TIMING   error path (BadLength thrown)        480.9
+TIMING   ML-DSA-65 keygen                     878.0
+TIMING   ML-DSA-65 sign (hedged)             2440.2
+TIMING   ML-DSA-65 sign (deterministic)      2349.9
+TIMING   ML-DSA-65 verify                     868.0
+TIMING   ML-KEM-768 keygen                    211.7
+TIMING   ML-KEM-768 encaps                    306.5
+TIMING   ML-KEM-768 decaps                    423.4
+--- run 2
+SELF-CHECK PASS (sig 3309 B, ct 1088 B)
+TIMING release app on Xiaomi 2201117TY, API 33, arm64-v8a, median of 200 (µs)
+TIMING   error path (BadLength thrown)        440.5
+TIMING   ML-DSA-65 keygen                     865.3
+TIMING   ML-DSA-65 sign (hedged)             2567.9
+TIMING   ML-DSA-65 sign (deterministic)      2359.1
+TIMING   ML-DSA-65 verify                     967.9
+TIMING   ML-KEM-768 keygen                    212.6
+TIMING   ML-KEM-768 encaps                    305.9
+TIMING   ML-KEM-768 decaps                    426.1
+--- run 3
+SELF-CHECK PASS (sig 3309 B, ct 1088 B)
+TIMING release app on Xiaomi 2201117TY, API 33, arm64-v8a, median of 200 (µs)
+TIMING   error path (BadLength thrown)        413.4
+TIMING   ML-DSA-65 keygen                     865.5
+TIMING   ML-DSA-65 sign (hedged)             2577.5
+TIMING   ML-DSA-65 sign (deterministic)      2107.0
+TIMING   ML-DSA-65 verify                     873.3
+TIMING   ML-KEM-768 keygen                    213.4
+TIMING   ML-KEM-768 encaps                    303.7
+TIMING   ML-KEM-768 decaps                    427.8
