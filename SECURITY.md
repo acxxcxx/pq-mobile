@@ -58,12 +58,12 @@ the impact is worse than described, but the facts below are not news.
   caller — and every copy a platform binding makes of it, such as a Kotlin
   `ByteArray` — is the caller's to clear. Over the UniFFI boundary that copy is
   unavoidable today. Treat secret keys as hot memory and clear them yourself.
-- **The FFI boundary has not been exercised on a device.** The library
-  cross-compiles to the three common Android ABIs and the Rust core has been
-  benchmarked on real ARM hardware as a native binary. The exported functions
-  have Rust-level tests, but nothing yet crosses the boundary: the generated
-  bindings, the `.so` loading, and the JNI marshalling have never been run from
-  an Android application.
+- **The FFI boundary is tested on an emulator only.** The Android AAR
+  (`android/`) is exercised end to end by instrumented tests that load the
+  `.so` from an APK and cross JNI through the generated bindings (including the
+  NIST ACVP sigVer vectors), and by an R8-minified sample app. CI runs these on
+  an x86_64 Android 14 emulator. They have **not** yet run on a physical ARM
+  device, and the boundary's cost is not benchmarked.
 - **No iOS build.** Needs macOS tooling we do not have yet.
 - Only the NIST category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
 - `SigScheme::sign` is the hedged (randomized) mode, FIPS 204's default. The
