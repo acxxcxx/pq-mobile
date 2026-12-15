@@ -103,12 +103,13 @@ impl SigScheme for MlDsa65Scheme {
     const SIGNATURE_MAX_LEN: usize = 3309;
 
     fn keypair<R: CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, Vec<u8>), Error> {
-        let mut seed = Zeroizing::new([0u8; 32]);
-        rng.fill_bytes(&mut *seed)?;
-        let seed_arr = Zeroizing::new(B32::from(*seed));
-        let sk = SigningKey::<MlDsa65>::from_seed(&seed_arr);
+        // Draw straight into the backend's seed type: no intermediate array
+        // copy that `Zeroizing` would not cover.
+        let mut seed = Zeroizing::new(B32::default());
+        rng.fill_bytes(&mut seed)?;
+        let sk = SigningKey::<MlDsa65>::from_seed(&seed);
         let pk = sk.expanded_key().verifying_key().encode();
-        // Our stack copies are wiped on drop; the returned `Vec` is the caller's to clear.
+        // Our copy is wiped on drop; the returned `Vec` is the caller's to clear.
         Ok((pk[..].to_vec(), seed.to_vec()))
     }
 
