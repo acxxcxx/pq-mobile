@@ -43,5 +43,6 @@ Built against NDK r26b, `minSdk 21`; release profile strips symbols. Drop the
 For an app, prefer the AAR built by `android/` (see the top-level README): it
 runs cargo-ndk itself and adds JNA and the R8 rules, so none of the manual
 steps above are needed. Its instrumented tests are the end-to-end Kotlin/JNI
-check. Remaining: a run on a physical ARM device and a wider device matrix
-(battery, thermal, low-end RAM).
+check; they pass on a Redmi Note 11 (arm64-v8a) and on an x86_64 emulator.
+Remaining: a wider device matrix (battery, thermal, low-end RAM, a 32-bit
+`armeabi-v7a` phone).

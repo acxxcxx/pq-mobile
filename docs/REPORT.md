@@ -2,8 +2,8 @@
 
 > **Status: pre-release. Not ready to protect anything of value.** The code
 > works and the numbers below are measured, but the implementations are not
-> independently audited, constant-time behaviour is unverified, the FFI path has
-> been run on an emulator but not yet on a physical device, and two design choices are still open (§3, §6) so
+> independently audited, constant-time behaviour is only partly verified
+> (`docs/CONSTANT_TIME.md`), and two design choices are still open (§3, §6) so
 > the API may change. Nothing is released: all crates are `publish = false` at
 > version `0.0.0`. See `SECURITY.md` before using any of it.
 
@@ -30,9 +30,8 @@ than let a reader assume:
 - It did not go through the shipping mobile path. The benchmark links
   `pq-mobile-core` directly, so the `.so` + UniFFI + JNI boundary — including
   copying a 3309-byte signature across it — contributes nothing to these
-  figures. That boundary is now covered by instrumented tests on an
-  x86_64 emulator (see §6), but its cost has not been measured. Treat the numbers as a floor for
-  the end-to-end cost, not as the end-to-end cost.
+  figures. The end-to-end cost through that boundary is measured
+  separately, on the same phone, in §5.6; it is substantially higher.
 - It is a single run on one phone, not a device matrix, and says nothing about
   battery or thermal behaviour.
 
@@ -154,9 +153,8 @@ can cut this down with the feature flags.
 
 - Even on a mid-low phone, ML-DSA-65 signing (~1.8 ms) and verification
   (~0.43 ms) are well within any interactive budget; ML-KEM-768 stays under
-  0.16 ms throughout. This is the core's cost; the FFI boundary is unmeasured
-  (§5.1), so the end-to-end figure in an app will be higher by some unknown
-  margin.
+  0.16 ms throughout. This is the core's cost; what an app pays through JNI is
+  in §5.6, and is still under 2.6 ms for every operation.
 - **Hedging is free.** On the phone, hedged signing measured 1834.2 µs against
   1827.7 µs deterministic — a 0.4 % difference, inside the noise — and hedging
   adds nothing to signature size. That removes the performance argument for
@@ -168,21 +166,65 @@ can cut this down with the feature flags.
   about 52× an ECDSA signature (64 B). This is the direct justification for the
   planned compression work (half-aggregation, Merkle Tree Ladder Mode).
 
+### 5.6 End to end through JNI, on the same phone
+
+What an application pays: the release build (R8, not debuggable) of
+`android/sample`, calling each export through the generated Kotlin bindings
+and JNA, on the Redmi Note 11 of §5.1. Same method as the native harness (200
+iterations after a 10 % warm-up, a different message per signing iteration);
+the figure is the median of three runs' medians. The app cannot be pinned to
+a core from `adb`, so the scheduler may use either core type. Raw output:
+`docs/results/jni-timing-redmi-note-11-2026-12-15.txt`.
+
+| scheme | op | native (§5.1, µs) | app via JNI (µs) | ratio |
+|---|---|---:|---:|---:|
+| ML-DSA-65 | keygen | 581.8 | **865.5** | 1.5× |
+| ML-DSA-65 | sign — hedged | 1834.2 | **2567.9** | 1.4× |
+| ML-DSA-65 | sign — deterministic | 1827.7 | **2349.9** | 1.3× |
+| ML-DSA-65 | verify | 432.1 | **873.3** | 2.0× |
+| ML-KEM-768 | keygen | 70.9 | **212.6** | 3.0× |
+| ML-KEM-768 | encaps | 81.4 | **305.9** | 3.8× |
+| ML-KEM-768 | decaps | 153.1 | **426.1** | 2.8× |
+| — | a call that throws `PqException.BadLength` | — | **440.5** | — |
+
+- **The boundary costs roughly 140–440 µs a call**, which triples ML-KEM and
+  adds 30–100 % to ML-DSA. It grows with the number of byte arrays crossing:
+  UniFFI's Kotlin path lowers each `ByteArray` through its own buffer
+  allocation and release over JNA, so `verify` (four arrays in) pays most and
+  `keygen` (none in) least. Everything still finishes within 2.6 ms.
+- **An error is expensive.** A call rejected at once on length costs more than
+  a successful ML-KEM key generation, because ART builds a stack trace for
+  every Kotlin exception. Validate lengths on the Kotlin side in hot paths.
+- **Measure release builds.** The same calls in the debuggable instrumented
+  test APK ran 2–5× slower again (e.g. ML-KEM keygen 545 µs, decaps 1113 µs),
+  because ART limits JIT for debuggable apps. Figures from a debug build say
+  little about production.
+- Reducing the boundary cost (fewer crossings per operation, or a direct-
+  mapped / JNI-native path instead of JNA) is now on the roadmap; the
+  arithmetic is no longer the bottleneck on Android.
+
 ## 6. Security considerations, limitations, open questions
 
 **Limitations (today):**
 
 - The wrapped RustCrypto crates carry upstream ACVP KATs but are **not
   independently audited**.
-- **Constant-time behaviour on real ARM cores is not yet validated** (planned:
-  `dudect`-style testing — the methodology is itself an open question, Q5).
-- **The FFI boundary is tested on an emulator only.** Instrumented tests in
-  the Android AAR module load the `.so` from an APK and call every export
-  through the generated Kotlin bindings and JNA: round trips, signing modes,
-  typed errors, the 255-byte context bound, a 4 MiB message, concurrent calls,
-  and the NIST ACVP sigVer vectors. An R8-minified sample app checks the
-  consumer ProGuard rules. CI runs both on an x86_64 Android 14 emulator; a
-  physical ARM device run and a boundary benchmark are still missing.
+- **Constant-time behaviour is only partly validated.** A `dudect` harness
+  (`pq-mobile-ct`, with a positive control and null tests) ran on both core
+  types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
+  show no secret-dependent timing; decapsulation shows a 10–60 ns
+  ciphertext-dependent variation not yet attributed to public or secret data;
+  ML-DSA signing is variable-time by design. Details and raw output in
+  `docs/CONSTANT_TIME.md`. Whether whole-operation dudect is enough on ARM
+  remains open (Q5).
+- **The FFI boundary is tested on one physical device and an emulator.**
+  Instrumented tests in the Android AAR module load the `.so` from an APK and
+  call every export through the generated Kotlin bindings and JNA: round
+  trips, signing modes, typed errors, the 255-byte context bound, a 4 MiB
+  message, concurrent calls, and the NIST ACVP sigVer vectors. An R8-minified
+  sample app checks the consumer ProGuard rules. Both pass on the Redmi Note 11
+  (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. One
+  phone is not a device matrix; `armeabi-v7a` has not run on hardware.
 - **Secret keys are not wiped once they leave the library.** The core zeroizes
   its own stack copies of seed material, shared secrets, and pre-drawn
   randomness, the FFI layer zeroizes incoming `secret_key` buffers, and the

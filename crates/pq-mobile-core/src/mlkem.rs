@@ -63,11 +63,16 @@ impl KemScheme for MlKem768Scheme {
     }
 
     fn decapsulate(secret_key: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
-        let seed: [u8; 64] = secret_key.try_into().map_err(|_| Error::BadLength {
-            expected: Self::SECRET_KEY_LEN,
-            got: secret_key.len(),
-        })?;
-        let seed = Zeroizing::new(seed);
+        if secret_key.len() != Self::SECRET_KEY_LEN {
+            return Err(Error::BadLength {
+                expected: Self::SECRET_KEY_LEN,
+                got: secret_key.len(),
+            });
+        }
+        // Copy straight into the zeroizing buffer, never into a bare array
+        // binding that would outlive the wipe.
+        let mut seed = Zeroizing::new([0u8; 64]);
+        seed.copy_from_slice(secret_key);
         let ct = Ciphertext::<MlKem768>::try_from(ciphertext).map_err(|_| Error::BadLength {
             expected: Self::CIPHERTEXT_LEN,
             got: ciphertext.len(),
