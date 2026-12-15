@@ -11,10 +11,16 @@ expected to have are **not** established here:
   RustCrypto [`ml-dsa`] and [`ml-kem`] crates. Those carry NIST ACVP
   known-answer vectors upstream, which is evidence of *functional* correctness,
   not of resistance to side-channel or fault attacks. Neither they nor this
-  wrapper have had a third-party security review.
-- **Constant-time behaviour on real hardware is unverified.** We have not yet
-  run `dudect`-style testing on any ARM core. The intent is that no branch or
-  memory access depends on secret data, but intent is not measurement.
+  wrapper have had a third-party security review. An internal review of this
+  repository's own code and dependencies is in
+  [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md); it is not a substitute.
+- **Constant-time behaviour is only partly verified.** `dudect`-style tests on
+  one phone (Snapdragon 680, both core types) find no secret-dependent timing in
+  ML-KEM implicit rejection or encapsulation, but ML-KEM decapsulation shows a
+  10–60 ns ciphertext-dependent variation whose cause is not yet identified,
+  and ML-DSA signing is variable-time by design (rejection sampling). Wall-clock
+  timing only: cache and power side channels are untested. See
+  [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
 
 [`ml-dsa`]: https://crates.io/crates/ml-dsa
 [`ml-kem`]: https://crates.io/crates/ml-kem
@@ -52,11 +58,13 @@ the impact is worse than described, but the facts below are not news.
 
 - **Secret keys are not wiped by this library once they leave it.** Keys are
   returned as plain `Vec<u8>` in seed form (32 B for ML-DSA-65, 64 B for
-  ML-KEM-768). Internally we zeroize our own stack copies (including shared
-  secrets and pre-drawn randomness), incoming FFI `secret_key` buffers, and the
-  backends zeroize their expanded keys on drop, but the `Vec` handed to the
-  caller — and every copy a platform binding makes of it, such as a Kotlin
-  `ByteArray` — is the caller's to clear. Over the UniFFI boundary that copy is
+  ML-KEM-768). Internally we zeroize, on a best-effort basis, our own copies of
+  seeds, shared secrets and pre-drawn randomness, incoming FFI `secret_key`
+  buffers, and the backends zeroize their expanded keys on drop. Best effort:
+  `ml-kem` takes the seed by value, and the compiler may copy or spill values
+  where `zeroize` cannot reach them. The `Vec` handed to the
+  caller, and every copy a platform binding makes of it, such as a Kotlin
+  `ByteArray`, is the caller's to clear. Over the UniFFI boundary that copy is
   unavoidable today. Treat secret keys as hot memory and clear them yourself.
 - **The FFI boundary is tested on an emulator only.** The Android AAR
   (`android/`) is exercised end to end by instrumented tests that load the

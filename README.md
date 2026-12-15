@@ -17,8 +17,8 @@ sign and verify with NIST post-quantum schemes.
 > benchmark matrix come later.
 
 > ⚠️ **Pre-release: do not use this to protect anything of value.** The wrapped
-> implementations are not independently audited, constant-time behaviour on real
-> hardware is unverified, and the Android FFI path has been tested on an emulator
+> implementations are not independently audited, constant-time behaviour is only
+> partly verified ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)), and the Android FFI path has been tested on an emulator
 > but not yet on a physical device. Read [`SECURITY.md`](SECURITY.md) first.
 
 A technical report — design decisions and their rationale, conformance testing,
@@ -126,7 +126,9 @@ not only for exceptions. `android/sample` is a complete minimal consumer.
 
 ## Design invariants
 
-- Constant-time over secret material (to be `dudect`-tested as schemes land).
+- Constant-time over secret material, checked with the `pq-mobile-ct` dudect
+  harness on real ARM cores ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md));
+  one ML-KEM decapsulation result is still open.
 - **Signing mode is never implicit.** `SigScheme::sign` is the hedged variant
   where the standard defines one (FIPS 204's own default), because
   deterministic lattice signing is what fault-injection attacks target and a

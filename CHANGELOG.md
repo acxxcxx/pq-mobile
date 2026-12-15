@@ -48,7 +48,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the functions as Rust; the JNI boundary is covered by the Android
   instrumented tests below.
 - `SECURITY.md`: private vulnerability reporting, plus an explicit list of what
-  is *not* established (no independent audit, constant-time unverified, FFI path
+  is *not* established (no independent audit, constant-time only partly verified, FFI path
   tested on an emulator only).
 - GitHub Actions CI covering formatting, Clippy (with schemes, without
   features, `--features std`, and `pq-mobile-ffi --features cli`), tests
@@ -68,8 +68,20 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   sign, verify and KEM on launch, proving the consumer rules.
 - CI job building the AAR and sample, running Android lint, and running the
   instrumented tests and the sample check on an x86_64 API 34 emulator.
+- `pq-mobile-ct`: a dudect-style constant-time harness (Welch t-test with
+  percentile cropping) with a positive control, null tests and fixed-vs-fixed
+  diagnostics. Results from both core types of a Snapdragon 680 are in
+  `docs/CONSTANT_TIME.md`, raw output in `docs/results/`.
+- `docs/SECURITY_REVIEW.md`: an internal (not independent) review of this
+  repository's code, its dependencies (`cargo audit`), and the timing results.
 - `.gitattributes` normalizing line endings and marking the raw KAT vectors
   binary.
+
+### Fixed
+- Seed handling no longer leaves an unwiped array copy on the stack:
+  `MlDsa65Scheme::keypair` draws straight into a `Zeroizing<B32>`, and
+  `MlKem768Scheme::decapsulate` copies the seed straight into a
+  `Zeroizing<[u8; 64]>`. One by-value copy into `ml-kem`'s `from_seed` remains.
 
 ### Notes
 - No release has been published or tagged yet; all crates are `publish = false`.

@@ -2,7 +2,8 @@
 
 > **Status: pre-release. Not ready to protect anything of value.** The code
 > works and the numbers below are measured, but the implementations are not
-> independently audited, constant-time behaviour is unverified, the FFI path has
+> independently audited, constant-time behaviour is only partly verified
+> (`docs/CONSTANT_TIME.md`), the FFI path has
 > been run on an emulator but not yet on a physical device, and two design choices are still open (§3, §6) so
 > the API may change. Nothing is released: all crates are `publish = false` at
 > version `0.0.0`. See `SECURITY.md` before using any of it.
@@ -174,8 +175,14 @@ can cut this down with the feature flags.
 
 - The wrapped RustCrypto crates carry upstream ACVP KATs but are **not
   independently audited**.
-- **Constant-time behaviour on real ARM cores is not yet validated** (planned:
-  `dudect`-style testing — the methodology is itself an open question, Q5).
+- **Constant-time behaviour is only partly validated.** A `dudect` harness
+  (`pq-mobile-ct`, with a positive control and null tests) ran on both core
+  types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
+  show no secret-dependent timing; decapsulation shows a 10–60 ns
+  ciphertext-dependent variation not yet attributed to public or secret data;
+  ML-DSA signing is variable-time by design. Details and raw output in
+  `docs/CONSTANT_TIME.md`. Whether whole-operation dudect is enough on ARM
+  remains open (Q5).
 - **The FFI boundary is tested on an emulator only.** Instrumented tests in
   the Android AAR module load the `.so` from an APK and call every export
   through the generated Kotlin bindings and JNA: round trips, signing modes,
