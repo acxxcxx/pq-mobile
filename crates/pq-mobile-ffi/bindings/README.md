@@ -40,5 +40,8 @@ cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 \
 Built against NDK r26b, `minSdk 21`; release profile strips symbols. Drop the
 `.so`s into the app's `jniLibs/<abi>/` and the `.kt` into its source set.
 
-Remaining: an end-to-end Kotlin/JNI test through Gradle, and a wider device
-matrix (battery, thermal, low-end RAM).
+For an app, prefer the AAR built by `android/` (see the top-level README): it
+runs cargo-ndk itself and adds JNA and the R8 rules, so none of the manual
+steps above are needed. Its instrumented tests are the end-to-end Kotlin/JNI
+check. Remaining: a run on a physical ARM device and a wider device matrix
+(battery, thermal, low-end RAM).

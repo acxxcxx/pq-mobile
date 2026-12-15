@@ -45,15 +45,29 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Tests for the `pq-mobile-ffi` exports: round-trips, signing-mode selection,
   the `false`-versus-error contract on verification, typed errors for malformed
   input, and a check that the OS randomness source actually varies. These cover
-  the functions as Rust; the JNI boundary itself remains untested.
+  the functions as Rust; the JNI boundary is covered by the Android
+  instrumented tests below.
 - `SECURITY.md`: private vulnerability reporting, plus an explicit list of what
   is *not* established (no independent audit, constant-time unverified, FFI path
-  unexercised).
+  tested on an emulator only).
 - GitHub Actions CI covering formatting, Clippy (with schemes, without
   features, `--features std`, and `pq-mobile-ffi --features cli`), tests
   (including `--features std`), a Kotlin bindings drift check, rustdoc, a
   `no_std` build for `thumbv7em-none-eabihf`, the MSRV build and test
   compilation, and the three-ABI Android cross-compile.
+- Android library module (`android/`, Gradle): one AAR with the generated
+  Kotlin bindings, `libpq_mobile_ffi.so` for `arm64-v8a` / `armeabi-v7a` /
+  `x86_64` built from source by cargo-ndk during the Gradle build, JNA as an
+  `aar` dependency, and consumer R8 rules. Publishes a Maven layout as
+  `io.github.armaxlab:pq-mobile-android`.
+- Instrumented tests that cross the JNI boundary: round trips and FIPS sizes,
+  signing modes, `false`-versus-error on verification, typed exceptions, the
+  context-length bound, implicit rejection in ML-KEM, a 4 MiB message,
+  concurrent calls from 8 threads, and the NIST ACVP ML-DSA sigVer vectors.
+- `android/sample`: a minimal app whose R8-minified release build self-checks
+  sign, verify and KEM on launch, proving the consumer rules.
+- CI job building the AAR and sample, running Android lint, and running the
+  instrumented tests and the sample check on an x86_64 API 34 emulator.
 - `.gitattributes` normalizing line endings and marking the raw KAT vectors
   binary.
 
@@ -64,7 +78,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Cargo.lock` is committed: the workspace ships binaries, and the benchmark
   figures are only reproducible against a fixed dependency set.
 - The benchmark figures in `docs/REPORT.md` are the **Rust core as a native
-  binary**. The `.so` + UniFFI + JNI path is excluded and still untested, so
+  binary**. The `.so` + UniFFI + JNI path is excluded (it is tested, but not timed), so
   the end-to-end cost in an app is higher by an unmeasured margin.
 - The wrapped PQC crates carry upstream ACVP KATs but are **not** independently
   audited.

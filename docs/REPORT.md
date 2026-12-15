@@ -3,7 +3,7 @@
 > **Status: pre-release. Not ready to protect anything of value.** The code
 > works and the numbers below are measured, but the implementations are not
 > independently audited, constant-time behaviour is unverified, the FFI path has
-> never been run on a device, and two design choices are still open (§3, §6) so
+> been run on an emulator but not yet on a physical device, and two design choices are still open (§3, §6) so
 > the API may change. Nothing is released: all crates are `publish = false` at
 > version `0.0.0`. See `SECURITY.md` before using any of it.
 
@@ -30,8 +30,8 @@ than let a reader assume:
 - It did not go through the shipping mobile path. The benchmark links
   `pq-mobile-core` directly, so the `.so` + UniFFI + JNI boundary — including
   copying a 3309-byte signature across it — contributes nothing to these
-  figures. That boundary has **not** been loaded and run from an Android
-  application yet, on a device or an emulator. Treat the numbers as a floor for
+  figures. That boundary is now covered by instrumented tests on an
+  x86_64 emulator (see §6), but its cost has not been measured. Treat the numbers as a floor for
   the end-to-end cost, not as the end-to-end cost.
 - It is a single run on one phone, not a device matrix, and says nothing about
   battery or thermal behaviour.
@@ -176,10 +176,13 @@ can cut this down with the feature flags.
   independently audited**.
 - **Constant-time behaviour on real ARM cores is not yet validated** (planned:
   `dudect`-style testing — the methodology is itself an open question, Q5).
-- **The FFI boundary is untested.** The exported functions have Rust-level
-  tests, but the generated bindings, `.so` loading and JNI marshalling have
-  never been run from an Android application. Cross-compilation success is not
-  proof that the boundary works.
+- **The FFI boundary is tested on an emulator only.** Instrumented tests in
+  the Android AAR module load the `.so` from an APK and call every export
+  through the generated Kotlin bindings and JNA: round trips, signing modes,
+  typed errors, the 255-byte context bound, a 4 MiB message, concurrent calls,
+  and the NIST ACVP sigVer vectors. An R8-minified sample app checks the
+  consumer ProGuard rules. CI runs both on an x86_64 Android 14 emulator; a
+  physical ARM device run and a boundary benchmark are still missing.
 - **Secret keys are not wiped once they leave the library.** The core zeroizes
   its own stack copies of seed material, shared secrets, and pre-drawn
   randomness, the FFI layer zeroizes incoming `secret_key` buffers, and the

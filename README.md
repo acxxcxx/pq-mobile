@@ -18,8 +18,8 @@ sign and verify with NIST post-quantum schemes.
 
 > ⚠️ **Pre-release: do not use this to protect anything of value.** The wrapped
 > implementations are not independently audited, constant-time behaviour on real
-> hardware is unverified, and the Android FFI path has not yet been run from an
-> application. Read [`SECURITY.md`](SECURITY.md) first.
+> hardware is unverified, and the Android FFI path has been tested on an emulator
+> but not yet on a physical device. Read [`SECURITY.md`](SECURITY.md) first.
 
 A technical report — design decisions and their rationale, conformance testing,
 measured benchmarks, limitations and the open design questions — is in
@@ -40,6 +40,9 @@ crates/
   pq-mobile-core/     # no_std + alloc core: traits, error, rng, ML-DSA / ML-KEM
   pq-mobile-ffi/      # UniFFI surface + generated Kotlin bindings (cdylib)
   pq-mobile-bench/    # single-thread timing harness (host or Android via adb)
+android/
+  pq-mobile/          # Android library (AAR): bindings + .so for 3 ABIs + JNA
+  sample/             # minimal R8-minified app that self-checks the AAR
 ```
 
 Planned crates (see roadmap): `pq-mobile-compression`, `pq-mobile-schedule`,
@@ -80,6 +83,46 @@ build and the three-ABI Android cross-compile.
 
 The core is `#![no_std]` (uses `alloc`); the `std` feature only adds a
 `std::error::Error` impl.
+
+## Using it on Android
+
+The `android/` Gradle build packages everything an app needs into one AAR:
+the generated Kotlin bindings, `libpq_mobile_ffi.so` for `arm64-v8a`,
+`armeabi-v7a` and `x86_64` (cross-compiled from this checkout by cargo-ndk
+during the build), the JNA dependency, and consumer R8 rules. `minSdk` is 21.
+
+Build it (needs JDK 17, the Android SDK with NDK r26b, the three Android Rust
+targets and `cargo-ndk`, as in [`crates/pq-mobile-ffi/bindings`](crates/pq-mobile-ffi/bindings/README.md)):
+
+```sh
+cd android
+./gradlew :pq-mobile:assembleRelease            # -> pq-mobile/build/outputs/aar/
+./gradlew :pq-mobile:publishReleasePublicationToBuildRepository
+                                                # -> pq-mobile/build/repo (Maven layout)
+./gradlew :pq-mobile:connectedDebugAndroidTest  # JNI tests, needs a device/emulator
+```
+
+No release is published yet. Until one is, consume the Maven layout from
+`build/repo` (or `publishToMavenLocal`), as
+`io.github.armaxlab:pq-mobile-android:<version>`. Then:
+
+```kotlin
+import uniffi.pq_mobile_ffi.*
+
+val keys = mldsa65Keypair()                       // pk 1952 B, sk = 32 B seed
+val sig = mldsa65Sign(keys.secretKey, msg, ctx)   // hedged; ctx <= 255 B
+check(mldsa65Verify(keys.publicKey, msg, ctx, sig))
+keys.secretKey.fill(0)                            // secret keys are yours to clear
+
+val kem = mlkem768Keypair()                       // pk 1184 B, sk = 64 B seed
+val enc = mlkem768Encapsulate(kem.publicKey)      // ciphertext 1088 B, secret 32 B
+val ss = mlkem768Decapsulate(kem.secretKey, enc.ciphertext)
+```
+
+Every call is synchronous CPU work: run it off the main thread.
+`mldsa65Verify` returns `false` for a well-formed signature that does not
+verify and throws `PqException` only for malformed input, so check the result,
+not only for exceptions. `android/sample` is a complete minimal consumer.
 
 ## Design invariants
 
