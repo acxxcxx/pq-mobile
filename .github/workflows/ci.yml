@@ -120,3 +120,68 @@ jobs:
           name: android-jniLibs
           path: jniLibs/
           if-no-files-found: error
+
+  android-aar:
+    name: Android AAR, JNI tests on an emulator
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Also validates the checksum of the committed gradle-wrapper.jar.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The AAR's own build runs cargo-ndk, so the native code it packages is
+      # always built from this checkout. The sample release build is minified
+      # with R8 against the library's consumer rules.
+      - name: Build AAR and minified sample, lint, publish to build/repo
+        run: >-
+          ./gradlew --console=plain
+          :pq-mobile:assembleRelease :pq-mobile:lintRelease
+          :sample:assembleRelease :sample:lintRelease
+          :pq-mobile:publishReleasePublicationToBuildRepository
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pq-mobile-android-maven
+          path: android/pq-mobile/build/repo/
+          if-no-files-found: error
+
+      - name: Enable KVM
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The only tests that cross the JNI boundary: generated bindings, JNA,
+      # the .so loaded from an APK, then the minified sample app end to end.
+      - name: Instrumented JNI tests and sample self-check
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          working-directory: android
+          script: |
+            ./gradlew --console=plain :pq-mobile:connectedDebugAndroidTest
+            sh scripts/sample-self-check.sh
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-reports
+          path: android/pq-mobile/build/reports/androidTests/
