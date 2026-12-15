@@ -146,5 +146,10 @@ not only for exceptions. `android/sample` is a complete minimal consumer.
 
 ## License
 
+Copyright 2026 armaxlab.
+
 Dual-licensed under **MIT OR Apache-2.0**; both `LICENSE-MIT` and
 `LICENSE-APACHE` are included. You may use this software under either license.
+`LICENSE-APACHE` is the unmodified license text: the `[yyyy] [name of copyright
+owner]` line in its appendix is the template for per-file notices, not a field
+left blank.
