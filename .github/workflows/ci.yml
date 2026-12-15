@@ -141,6 +141,13 @@ jobs:
           java-version: 17
       # Also validates the checksum of the committed gradle-wrapper.jar.
       - uses: gradle/actions/setup-gradle@v4
+      # The build pins NDK r26b (`ndkVersion`). AGP resolves its path for the
+      # cargo-ndk task but does not download it, and the runner image does not
+      # ship this exact version.
+      - name: Install NDK r26b
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" > /dev/null
 
       # The AAR's own build runs cargo-ndk, so the native code it packages is
       # always built from this checkout. The sample release build is minified
