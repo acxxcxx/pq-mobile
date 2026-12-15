@@ -1,6 +1,6 @@
 [package]
 name = "pq-mobile-ffi"
-version = "0.0.0"
+version = "0.1.0"
 description = "UniFFI surface for pq-mobile: one byte-oriented API, auto-generated Kotlin/Swift/Python bindings."
 edition.workspace = true
 license.workspace = true

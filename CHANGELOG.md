@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+First pre-release. Not audited; see `SECURITY.md` before using it.
+
 ### Added
 - `pq-mobile-core` (`no_std` + `alloc`): unified `SigScheme` / `KemScheme` traits,
   `Error` (including `ContextTooLong`, `SigningFailed`, and `Rng`), and a minimal
@@ -89,7 +93,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Zeroizing<[u8; 64]>`. One by-value copy into `ml-kem`'s `from_seed` remains.
 
 ### Notes
-- No release has been published or tagged yet; all crates are `publish = false`.
+- Published as a GitHub pre-release only: the crates stay `publish = false`
+  (not on crates.io) and the AAR is not on Maven Central.
 - MSRV is **1.89**, set by the transitive `keccak 0.2.3` dependency rather than
   by this code. Verified by CI.
 - `Cargo.lock` is committed: the workspace ships binaries, and the benchmark
@@ -102,4 +107,5 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `no_std` is verified by building for `thumbv7em-none-eabihf`, both bare and
   with both schemes enabled.
 
-[Unreleased]: https://github.com/armaxlab/pq-mobile
+[Unreleased]: https://github.com/armaxlab/pq-mobile/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/armaxlab/pq-mobile/releases/tag/v0.1.0

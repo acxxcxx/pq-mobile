@@ -4,8 +4,9 @@
 > works and the numbers below are measured, but the implementations are not
 > independently audited, constant-time behaviour is only partly verified
 > (`docs/CONSTANT_TIME.md`), and two design choices are still open (§3, §6) so
-> the API may change. Nothing is released: all crates are `publish = false` at
-> version `0.0.0`. See `SECURITY.md` before using any of it.
+> the API may change. `v0.1.0` is a GitHub pre-release only: the crates are
+> `publish = false` and the AAR is not on Maven Central. See `SECURITY.md`
+> before using any of it.
 
 ## 1. Summary
 

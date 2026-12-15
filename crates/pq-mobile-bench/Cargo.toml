@@ -1,6 +1,6 @@
 [package]
 name = "pq-mobile-bench"
-version = "0.0.0"
+version = "0.1.0"
 description = "Timing harness for pq-mobile schemes; labels the compiled target so it runs on host or Android (via adb). Full device matrix later."
 edition.workspace = true
 license.workspace = true
