@@ -7,3 +7,16 @@ crates/pq-mobile-ffi/bindings/android/jniLibs/
 # Local tooling / editor noise
 *.swp
 .DS_Store
+
+# Apple build outputs. The XCFramework is assembled by
+# `apple/scripts/build-xcframework.sh` or CI from the Rust static libraries,
+# exactly as the Android `.so` files are: never committed.
+/apple/Frameworks/
+/apple/Sample/Sample.xcodeproj/
+/apple/Sample/build/
+# Copied in before `xcodebuild test` so the KAT vectors live in exactly one
+# place (crates/pq-mobile-core/tests/vectors/), as the Android assets do.
+/apple/Tests/PqMobileTests/Resources/
+/apple/Sample/Resources/
+.build/
+*.xcresult
