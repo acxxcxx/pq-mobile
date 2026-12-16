@@ -255,10 +255,15 @@ jobs:
             | jq -r '[.devices[][] | select(.isAvailable) | select(.name | startswith("iPhone"))] | last | .udid')
           test -n "$udid" && test "$udid" != null || { echo "no iPhone simulator available"; exit 1; }
           echo "using simulator $udid"
+          # CODE_SIGNING_ALLOWED=NO is required, not cosmetic: the test
+          # target has resources, so SwiftPM produces a resource bundle that
+          # codesign rejects with "bundle format unrecognized, invalid, or
+          # unsuitable". A simulator does not enforce signatures anyway.
           xcodebuild test \
             -scheme PqMobile \
             -destination "platform=iOS Simulator,id=$udid" \
-            -resultBundlePath ios-tests.xcresult
+            -resultBundlePath ios-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
 
       # An unsigned .ipa so the library can be exercised on a real iPhone
       # without a Mac: the artifact is re-signed on the developer's machine

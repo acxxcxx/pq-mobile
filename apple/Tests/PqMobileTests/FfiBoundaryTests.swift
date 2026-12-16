@@ -169,8 +169,12 @@ final class FfiBoundaryTests: XCTestCase {
     /// The same NIST ACVP vectors the Rust KAT harness uses, replayed through
     /// the Swift bindings. Staged by `apple/scripts/stage-test-vectors.sh`.
     func testAcvpSigVerVectorsGiveTheSameVerdictThroughTheBoundary() throws {
+        // `.copy("Resources")` preserves the directory, so the file sits in a
+        // subdirectory of the bundle; fall back to the flat location in case a
+        // future SwiftPM flattens it.
         let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "Resources/ml-dsa-65-sigver", withExtension: "txt")
+            Bundle.module.url(forResource: "ml-dsa-65-sigver", withExtension: "txt",
+                              subdirectory: "Resources")
                 ?? Bundle.module.url(forResource: "ml-dsa-65-sigver", withExtension: "txt"),
             "ACVP vectors missing: run apple/scripts/stage-test-vectors.sh"
         )
