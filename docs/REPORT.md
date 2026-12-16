@@ -236,7 +236,10 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
 - **Apple platforms are simulator-verified only.** Swift bindings, an
   XCFramework built from the Rust `staticlib`, and a boundary test suite
   mirroring the Android one case for case (including the ACVP sigVer vectors)
-  run in CI on an iOS Simulator. Nothing has run on a physical iPhone, so
+  run in CI on an **x86_64** iOS Simulator — GitHub cannot currently allocate
+  arm64 macOS runners for this repository, so the `aarch64-apple-ios` slice an
+  iPhone would execute is compiled but never run. Nothing has run on a
+  physical iPhone, so
   there are no Apple device timings in §5, and keys live in app memory rather
   than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
   so a real-device run needs a phone and a free Apple ID, not a Mac.

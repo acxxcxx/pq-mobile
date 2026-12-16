@@ -23,13 +23,21 @@ the API. CI regenerates it and fails on any drift.
 | Claim | Status |
 |---|---|
 | Builds for `aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios` | CI |
-| Swift bindings cross the FFI boundary correctly | CI, **iOS Simulator only** |
-| ACVP signature-verification vectors agree through the Swift bindings | CI, simulator |
+| Swift bindings cross the FFI boundary correctly | CI, **x86_64 iOS Simulator only** |
+| ACVP signature-verification vectors agree through the Swift bindings | CI, same simulator |
+| The `aarch64-apple-ios` device slice is ever **executed** | **no** — only compiled |
 | Runs on a physical iPhone | **not yet** |
 | Secure Enclave / biometric-gated keys | not supported; keys are in app memory |
 
 Do not describe this as tested on an iPhone until the sample app below has
 actually been run on one and the result recorded in `docs/REPORT.md`.
+
+CI runs on an **Intel** macOS runner, because GitHub is currently unable to
+allocate arm64 macOS runners for this repository (see the comment on the `ios`
+job in `.github/workflows/ci.yml`). An Intel host can only run the x86_64
+simulator, so the arm64 code an actual iPhone executes is compiled in CI but
+never run there. Sideloading the sample app is therefore not a nice-to-have:
+it is the only thing that exercises the device slice at all.
 
 ## Build locally (needs macOS with Xcode)
 

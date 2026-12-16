@@ -209,10 +209,22 @@ jobs:
 
   ios:
     name: iOS XCFramework, Swift tests on a simulator
-    # The STANDARD macOS runner. It is free with no minute cap on public
-    # repositories; the larger/XL macOS runners are billed even here, so do not
-    # switch to one.
-    runs-on: macos-latest
+    # An Intel macOS runner, deliberately, not `macos-latest`.
+    #
+    # `macos-latest` maps to the arm64 (M1) image, and GitHub currently answers
+    # jobs targeting it on this repository with "The job was not acquired by
+    # Runner of type hosted even after multiple attempts" plus "Due to capacity
+    # constraints, jobs targeting macOS arm64 runners may experience longer
+    # queue times". Such a job is dropped from the queue after exactly 15
+    # minutes with no steps and no log, which marks the whole run failed.
+    # `timeout-minutes` cannot help: the drop happens before the job starts.
+    #
+    # Intel capacity is separate, and the Intel image is also a standard runner
+    # (free and unlimited on public repositories) with more CPU and RAM. The
+    # cost is that only the x86_64 simulator can be *run* here; the arm64
+    # device slice is still cross-compiled, and only a physical iPhone
+    # exercises it.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
