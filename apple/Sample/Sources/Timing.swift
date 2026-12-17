@@ -52,9 +52,10 @@ enum Timing {
             kem.secretKey.resetBytes(in: kem.secretKey.startIndex..<kem.secretKey.endIndex)
 
             return ["TIMING \(environment()), median of \(iters) (us)"]
-                + rows.map { row in
-                    let name = row.0.padding(toLength: 32, withPad: " ", startingAt: 0)
-                    return "TIMING   " + name + " " + String(format: "%9.1f", row.1)
+                + rows.map { (op: String, us: Double) -> String in
+                    let name = op.padding(toLength: 32, withPad: " ", startingAt: 0)
+                    let value = String(format: "%9.1f", us)
+                    return "TIMING   \(name) \(value)"
                 }
         } catch {
             return ["TIMING FAILED: \(error)"]

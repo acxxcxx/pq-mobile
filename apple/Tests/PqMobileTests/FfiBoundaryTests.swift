@@ -62,7 +62,12 @@ final class FfiBoundaryTests: XCTestCase {
     func testContextLengthBoundIsEnforcedAcrossTheBoundary() throws {
         let kp = try mldsa65Keypair()
         let msg = Data("m".utf8)
-        let maxCtx = Data((0..<255).map { UInt8($0 & 0xFF) })
+        // Written out rather than as Data(range.map { ... }): untyped integer
+        // literals inside a generic Data initialiser make the Swift
+        // type-checker give up (it does, on the 4 MiB case below).
+        var ctxBytes = [UInt8](repeating: 0, count: 255)
+        for i in 0..<255 { ctxBytes[i] = UInt8(truncatingIfNeeded: i) }
+        let maxCtx = Data(ctxBytes)
         let sig = try mldsa65Sign(secretKey: kp.secretKey, msg: msg, ctx: maxCtx)
         XCTAssertTrue(try mldsa65Verify(publicKey: kp.publicKey, msg: msg, ctx: maxCtx, signature: sig))
 
@@ -131,7 +136,10 @@ final class FfiBoundaryTests: XCTestCase {
 
     func testLargeMessageCrossesTheBoundaryIntact() throws {
         let kp = try mldsa65Keypair()
-        var msg = Data((0..<(4 * 1024 * 1024)).map { UInt8(($0 &* 31) & 0xFF) })
+        let size = 4 * 1024 * 1024
+        var bytes = [UInt8](repeating: 0, count: size)
+        for i in 0..<size { bytes[i] = UInt8(truncatingIfNeeded: i &* 31) }
+        var msg = Data(bytes)
         let sig = try mldsa65Sign(secretKey: kp.secretKey, msg: msg, ctx: empty)
         XCTAssertTrue(try mldsa65Verify(publicKey: kp.publicKey, msg: msg, ctx: empty, signature: sig))
         msg[msg.index(before: msg.endIndex)] ^= 1
