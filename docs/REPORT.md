@@ -207,10 +207,37 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
 
 ## 6. Security considerations, limitations, open questions
 
-**Limitations (today):**
+Two kinds of limitation are listed here and should not be read as one. Some
+are **properties of the design** that a mature release will still have; others
+are **evidence not yet gathered**, and `SECURITY.md` records the conditions
+under which each is considered closed.
+
+**Inherited ceiling (will not change while this wraps RustCrypto):**
 
 - The wrapped RustCrypto crates carry upstream ACVP KATs but are **not
-  independently audited**.
+  independently audited**, and neither is this wrapper. Both crates state it
+  themselves — *"never been independently audited! USE AT YOUR OWN RISK!"* —
+  and a wrapper cannot offer more assurance than what it wraps. This is
+  independent,
+  unfunded work and no commercial audit is planned; the project solicits outside
+  review instead, on the terms in `SECURITY.md`. Moving this ceiling means
+  either an audit of the upstream crates or a formally verified stack (Q1).
+
+**Properties of the design (a 1.0 release will still have these):**
+
+- **Secret keys are not wiped once they leave the library.** The core zeroizes
+  its own stack copies of seed material, shared secrets, and pre-drawn
+  randomness, the FFI layer zeroizes incoming `secret_key` buffers, and the
+  backends zeroize their expanded keys on drop, but keys are handed to callers
+  as plain `Vec<u8>`, and every copy a platform binding makes (a Kotlin
+  `ByteArray`, for instance) is outside our reach. This is the cost of the
+  byte-oriented FFI surface that makes the core portable, not a pending fix.
+- **Keys live in application memory, not secure hardware.** No Secure Enclave,
+  StrongBox, or biometric gating; an in-process library cannot provide them
+  (Q3).
+- Only the category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
+
+**Evidence not yet gathered (expected to close):**
 - **Constant-time behaviour is only partly validated.** A `dudect` harness
   (`pq-mobile-ct`, with a positive control and null tests) ran on both core
   types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
@@ -227,12 +254,6 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
   sample app checks the consumer ProGuard rules. Both pass on the Redmi Note 11
   (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. One
   phone is not a device matrix; `armeabi-v7a` has not run on hardware.
-- **Secret keys are not wiped once they leave the library.** The core zeroizes
-  its own stack copies of seed material, shared secrets, and pre-drawn
-  randomness, the FFI layer zeroizes incoming `secret_key` buffers, and the
-  backends zeroize their expanded keys on drop, but keys are handed to callers
-  as plain `Vec<u8>`, and every copy a platform binding makes (a Kotlin
-  `ByteArray`, for instance) is outside our reach. See `SECURITY.md`.
 - **Apple platforms are simulator-verified only.** Swift bindings, an
   XCFramework built from the Rust `staticlib`, and a boundary test suite
   mirroring the Android one case for case (including the ACVP sigVer vectors)
@@ -243,9 +264,12 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
   there are no Apple device timings in §5, and keys live in app memory rather
   than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
   so a real-device run needs a phone and a free Apple ID, not a Mac.
+- **Conformance covers key generation and signature verification only.** There
+  are no message-level ACVP sigGen or encapDecap vectors yet, so signing and
+  encapsulation outputs are not byte-compared against NIST reference values.
+  Deterministic signing would make that possible; it is not done.
 - The benchmark is single-thread micro-timing, not a battery / thermal /
   multi-device matrix.
-- Only the category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
 
 **Open questions put to the PQC community:**
 

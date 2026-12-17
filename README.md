@@ -22,6 +22,14 @@ sign and verify with NIST post-quantum schemes.
 > implementations are not independently audited, constant-time behaviour is only
 > partly verified ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)), and the Android FFI path has been tested on one phone
 > and an emulator, not on a device matrix. Read [`SECURITY.md`](SECURITY.md) first.
+>
+> This is independent, unfunded work, so there is no commissioned audit to point
+> to. Outside review is wanted rather than merely tolerated: see
+> [External review](SECURITY.md#external-review). The conditions under which
+> this warning is lowered are written down and checkable — see
+> [When this warning changes](SECURITY.md#when-this-warning-changes) — and the
+> audit clause is a ceiling inherited from the wrapped crates, which say of
+> themselves that they have never been independently audited.
 
 A technical report — design decisions and their rationale, conformance testing,
 measured benchmarks, limitations and the open design questions — is in

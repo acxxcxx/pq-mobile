@@ -3,8 +3,9 @@
 > **This is not an independent audit.** It was done by the project itself, on
 > its own code, and it inherits the project's blind spots. It does not review
 > the wrapped `ml-kem` / `ml-dsa` implementations line by line; it relies on
-> their published KATs and advisories. An independent review is still required
-> before this library protects anything of value.
+> their published KATs and advisories. An independent review is what this
+> library still needs before it protects anything of value. None is funded or
+> scheduled; `SECURITY.md` says what the project offers a reviewer instead.
 
 Date: 2026-12-15. Commit: the head of the branch that adds this file.
 
