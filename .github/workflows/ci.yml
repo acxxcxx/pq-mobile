@@ -51,6 +51,33 @@ jobs:
       - name: Tests (core, std)
         run: cargo test -p pq-mobile-core --no-default-features --features std
 
+      # Each parameter set is meant to be individually droppable, which is only
+      # true for as long as something builds the trimmed configurations. The
+      # umbrella features are covered by the steps above; these are the ones a
+      # size-conscious consumer would actually use, including a single scheme
+      # with no KEM at all and one set of each.
+      - name: Trimmed parameter-set builds
+        run: |
+          for features in \
+            mldsa-65 \
+            mlkem-768 \
+            mldsa-44,mlkem-1024 \
+            mldsa-65,mlkem-768 \
+            mldsa-87
+          do
+            echo "::group::core --features $features"
+            cargo build -p pq-mobile-core --no-default-features --features "$features"
+            echo "::endgroup::"
+          done
+          # The FFI surface must also drop the exports for absent sets.
+          cargo build -p pq-mobile-ffi --no-default-features --features mldsa-65,mlkem-768
+          cargo build -p pq-mobile-ffi --no-default-features --features mldsa-65
+          cargo build -p pq-mobile-ffi --no-default-features --features mlkem-768
+          # No set at all: an empty surface must still build warning-free,
+          # because that is where scheme-wide helpers go unused.
+          cargo build -p pq-mobile-core --no-default-features
+          cargo build -p pq-mobile-ffi --no-default-features
+
       # Keep the committed Kotlin bindings in sync with the UniFFI surface so
       # the two cannot silently drift across PRs.
       - name: Kotlin bindings up to date

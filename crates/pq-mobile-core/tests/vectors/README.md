@@ -15,14 +15,32 @@ Raw keys were extracted by base64-decoding the PEM and taking the trailing
 
 ## `acvp/` — NIST ACVP vectors
 
-Extracted (ML-DSA-65 / ML-KEM-768 only) from `usnistgov/ACVP-Server`
-`gen-val/json-files/` `internalProjection.json`, as space-separated hex lines.
+Extracted from `usnistgov/ACVP-Server` `gen-val/json-files/`
+`internalProjection.json`, as space-separated hex lines, for **every parameter
+set of both schemes**.
 
 | File | Cases | Checks |
 |------|------:|--------|
-| `ml-dsa-65-keygen.txt` | 25 | `SEED PK` — seed → public key |
-| `ml-kem-768-keygen.txt` | 25 | `SEED(d‖z) EK` — seed → encapsulation key |
-| `ml-dsa-65-sigver.txt` | 15 | `FLAG PK MSG CTX SIG` — verify verdict (3 accept, 12 reject); `external`/`pure`/no-external-mu groups |
+| `ml-dsa-44-keygen.txt` | 25 | `SEED PK` — seed → public key |
+| `ml-dsa-65-keygen.txt` | 25 | `SEED PK` |
+| `ml-dsa-87-keygen.txt` | 25 | `SEED PK` |
+| `ml-kem-512-keygen.txt` | 25 | `SEED(d‖z) EK` — seed → encapsulation key |
+| `ml-kem-768-keygen.txt` | 25 | `SEED(d‖z) EK` |
+| `ml-kem-1024-keygen.txt` | 25 | `SEED(d‖z) EK` |
+| `ml-dsa-44-sigver.txt` | 15 | `FLAG PK MSG CTX SIG` — verify verdict (3 accept, 12 reject) |
+| `ml-dsa-65-sigver.txt` | 15 | same, 3 accept / 12 reject |
+| `ml-dsa-87-sigver.txt` | 15 | same, 3 accept / 12 reject |
+
+`sigVer` files take the `external` / `pure` / no-external-mu group of each
+parameter set, which is the interface this crate exposes. ACVP ships three
+further groups per set (pre-hash and external-mu variants); those describe
+interfaces the wrapper does not offer, so replaying them would test nothing
+this code can do.
+
+The extraction is reproducible: re-running it against the upstream JSON
+regenerates the three category-3 files **byte-for-byte identical** to the ones
+committed before the other sets were added, which is how the extractor for the
+new sets was checked rather than trusted.
 
 **Not wired (API shape):** ACVP `sigGen` and `encapDecap` provide the *expanded*
 private key (and, for encaps, injected randomness `m`), whereas this crate's API

@@ -167,7 +167,9 @@ will state them in exactly the same words.
   that needs keys which never enter its own address space needs a platform
   API, not this library. The boundary between the two is open question 3 in
   [`docs/REPORT.md`](docs/REPORT.md) §6.
-- Only the NIST category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
+- Only ML-DSA and ML-KEM are offered; no other post-quantum scheme is. Every
+  NIST parameter set of those two is available, each behind its own build
+  feature, so an application links only the sets it calls.
 - `SigScheme::sign` is the hedged (randomized) mode, FIPS 204's default. The
   deterministic mode is reachable as `MlDsa65Scheme::sign_deterministic`; it is
   more exposed to fault-injection attacks and is offered only for protocols

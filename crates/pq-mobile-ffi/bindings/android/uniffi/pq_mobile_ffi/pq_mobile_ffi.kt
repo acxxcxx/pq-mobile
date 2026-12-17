@@ -725,6 +725,34 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -740,13 +768,41 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair(
+    fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign_deterministic(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_verify(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign_deterministic(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_verify(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem1024_decapsulate(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem1024_encapsulate(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem1024_keypair(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem512_decapsulate(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem512_encapsulate(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mlkem512_keypair(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mlkem768_decapsulate(
 ): Short
@@ -799,7 +855,15 @@ internal interface UniffiLib : Library {
     }
 
     // FFI functions
-    fun uniffi_pq_mobile_ffi_fn_func_mldsa65_keypair(uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_pq_mobile_ffi_fn_func_mldsa44_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa44_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa44_sign_deterministic(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa44_verify(`publicKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_pq_mobile_ffi_fn_func_mldsa65_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -807,6 +871,26 @@ fun uniffi_pq_mobile_ffi_fn_func_mldsa65_sign_deterministic(`secretKey`: RustBuf
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_verify(`publicKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa87_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa87_sign_deterministic(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa87_verify(`publicKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_pq_mobile_ffi_fn_func_mlkem1024_decapsulate(`secretKey`: RustBuffer.ByValue,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mlkem1024_encapsulate(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mlkem1024_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mlkem512_decapsulate(`secretKey`: RustBuffer.ByValue,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mlkem512_encapsulate(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mlkem512_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mlkem768_decapsulate(`secretKey`: RustBuffer.ByValue,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mlkem768_encapsulate(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -939,25 +1023,67 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 42353.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair() != 50240.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 24241.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign() != 4565.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic() != 8650.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign_deterministic() != 15851.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify() != 36467.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_verify() != 15956.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_decapsulate() != 22550.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 54380.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_encapsulate() != 30310.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 60537.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_keypair() != 9921.toShort()) {
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic() != 18429.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify() != 29652.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair() != 19690.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign() != 51965.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign_deterministic() != 35216.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_verify() != 38236.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem1024_decapsulate() != 34699.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem1024_encapsulate() != 64799.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem1024_keypair() != 24975.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem512_decapsulate() != 40232.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem512_encapsulate() != 13711.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem512_keypair() != 48422.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_decapsulate() != 57480.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_encapsulate() != 41009.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mlkem768_keypair() != 10454.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1405,7 +1531,77 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
 
 }
         /**
-         * Generate an ML-DSA-65 key pair using the OS CSPRNG.
+         * Generate a key pair for this parameter set using the OS CSPRNG.
+         *
+         * The parameter set is the one named in this function's own name.
+         */
+    @Throws(PqException::class) fun `mldsa44Keypair`(): KeyPair {
+            return FfiConverterTypeKeyPair.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa44_keypair(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Sign `msg` under context `ctx` (empty for none) with a seed secret
+         * key of this parameter set.
+         *
+         * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+         * is mixed in, so signing the same message twice gives different
+         * bytes. Both verify. This is the one you want unless a protocol
+         * demands otherwise.
+         */
+    @Throws(PqException::class) fun `mldsa44Sign`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa44_sign(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+         * the same bytes.
+         *
+         * Only for protocols that require reproducible signatures.
+         * Deterministic lattice signing is the mode fault-injection attacks
+         * target, which matters on a device an attacker can hold; prefer the
+         * hedged function of the same parameter set.
+         */
+    @Throws(PqException::class) fun `mldsa44SignDeterministic`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa44_sign_deterministic(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Verify a signature of this parameter set. Returns `true` if
+         * valid, `false` if the signature is well-formed but does not verify;
+         * errors only on malformed input.
+         */
+    @Throws(PqException::class) fun `mldsa44Verify`(`publicKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa44_verify(
+        FfiConverterByteArray.lower(`publicKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),FfiConverterByteArray.lower(`signature`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Generate a key pair for this parameter set using the OS CSPRNG.
+         *
+         * The parameter set is the one named in this function's own name.
          */
     @Throws(PqException::class) fun `mldsa65Keypair`(): KeyPair {
             return FfiConverterTypeKeyPair.lift(
@@ -1418,11 +1614,13 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Sign `msg` under context `ctx` (empty for none) with an ML-DSA-65 seed.
+         * Sign `msg` under context `ctx` (empty for none) with a seed secret
+         * key of this parameter set.
          *
-         * Uses the hedged variant (the FIPS 204 default): fresh OS randomness is
-         * mixed in, so signing the same message twice gives different bytes. Both
-         * verify. This is the one you want unless a protocol demands otherwise.
+         * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+         * is mixed in, so signing the same message twice gives different
+         * bytes. Both verify. This is the one you want unless a protocol
+         * demands otherwise.
          */
     @Throws(PqException::class) fun `mldsa65Sign`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -1435,12 +1633,13 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Sign `msg` **deterministically** — same (key, msg, ctx) always gives the
-         * same bytes.
+         * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+         * the same bytes.
          *
-         * Only for protocols that require reproducible signatures. Deterministic
-         * lattice signing is the mode fault-injection attacks target, which matters
-         * on a device an attacker can hold; prefer [`mldsa65_sign`].
+         * Only for protocols that require reproducible signatures.
+         * Deterministic lattice signing is the mode fault-injection attacks
+         * target, which matters on a device an attacker can hold; prefer the
+         * hedged function of the same parameter set.
          */
     @Throws(PqException::class) fun `mldsa65SignDeterministic`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -1453,8 +1652,9 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Verify an ML-DSA-65 signature. Returns `true` if valid, `false` if the
-         * signature is well-formed but does not verify; errors only on malformed input.
+         * Verify a signature of this parameter set. Returns `true` if
+         * valid, `false` if the signature is well-formed but does not verify;
+         * errors only on malformed input.
          */
     @Throws(PqException::class) fun `mldsa65Verify`(`publicKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
             return FfiConverterBoolean.lift(
@@ -1467,7 +1667,156 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Decapsulate a shared secret with an ML-KEM-768 seed secret key.
+         * Generate a key pair for this parameter set using the OS CSPRNG.
+         *
+         * The parameter set is the one named in this function's own name.
+         */
+    @Throws(PqException::class) fun `mldsa87Keypair`(): KeyPair {
+            return FfiConverterTypeKeyPair.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Sign `msg` under context `ctx` (empty for none) with a seed secret
+         * key of this parameter set.
+         *
+         * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+         * is mixed in, so signing the same message twice gives different
+         * bytes. Both verify. This is the one you want unless a protocol
+         * demands otherwise.
+         */
+    @Throws(PqException::class) fun `mldsa87Sign`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_sign(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+         * the same bytes.
+         *
+         * Only for protocols that require reproducible signatures.
+         * Deterministic lattice signing is the mode fault-injection attacks
+         * target, which matters on a device an attacker can hold; prefer the
+         * hedged function of the same parameter set.
+         */
+    @Throws(PqException::class) fun `mldsa87SignDeterministic`(`secretKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_sign_deterministic(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Verify a signature of this parameter set. Returns `true` if
+         * valid, `false` if the signature is well-formed but does not verify;
+         * errors only on malformed input.
+         */
+    @Throws(PqException::class) fun `mldsa87Verify`(`publicKey`: kotlin.ByteArray, `msg`: kotlin.ByteArray, `ctx`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_verify(
+        FfiConverterByteArray.lower(`publicKey`),FfiConverterByteArray.lower(`msg`),FfiConverterByteArray.lower(`ctx`),FfiConverterByteArray.lower(`signature`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Decapsulate a shared secret with a seed secret key of this
+         * parameter set.
+         */
+    @Throws(PqException::class) fun `mlkem1024Decapsulate`(`secretKey`: kotlin.ByteArray, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem1024_decapsulate(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`ciphertext`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Encapsulate a shared secret to a public key of this parameter set.
+         */
+    @Throws(PqException::class) fun `mlkem1024Encapsulate`(`publicKey`: kotlin.ByteArray): Encapsulation {
+            return FfiConverterTypeEncapsulation.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem1024_encapsulate(
+        FfiConverterByteArray.lower(`publicKey`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Generate a key pair for this parameter set using the OS CSPRNG.
+         */
+    @Throws(PqException::class) fun `mlkem1024Keypair`(): KeyPair {
+            return FfiConverterTypeKeyPair.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem1024_keypair(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Decapsulate a shared secret with a seed secret key of this
+         * parameter set.
+         */
+    @Throws(PqException::class) fun `mlkem512Decapsulate`(`secretKey`: kotlin.ByteArray, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem512_decapsulate(
+        FfiConverterByteArray.lower(`secretKey`),FfiConverterByteArray.lower(`ciphertext`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Encapsulate a shared secret to a public key of this parameter set.
+         */
+    @Throws(PqException::class) fun `mlkem512Encapsulate`(`publicKey`: kotlin.ByteArray): Encapsulation {
+            return FfiConverterTypeEncapsulation.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem512_encapsulate(
+        FfiConverterByteArray.lower(`publicKey`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Generate a key pair for this parameter set using the OS CSPRNG.
+         */
+    @Throws(PqException::class) fun `mlkem512Keypair`(): KeyPair {
+            return FfiConverterTypeKeyPair.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mlkem512_keypair(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Decapsulate a shared secret with a seed secret key of this
+         * parameter set.
          */
     @Throws(PqException::class) fun `mlkem768Decapsulate`(`secretKey`: kotlin.ByteArray, `ciphertext`: kotlin.ByteArray): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
@@ -1480,7 +1829,7 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Encapsulate a shared secret to an ML-KEM-768 public key.
+         * Encapsulate a shared secret to a public key of this parameter set.
          */
     @Throws(PqException::class) fun `mlkem768Encapsulate`(`publicKey`: kotlin.ByteArray): Encapsulation {
             return FfiConverterTypeEncapsulation.lift(
@@ -1493,7 +1842,7 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
-         * Generate an ML-KEM-768 key pair using the OS CSPRNG.
+         * Generate a key pair for this parameter set using the OS CSPRNG.
          */
     @Throws(PqException::class) fun `mlkem768Keypair`(): KeyPair {
             return FfiConverterTypeKeyPair.lift(

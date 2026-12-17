@@ -228,6 +228,143 @@ final class FfiBoundaryTests: XCTestCase {
         return out
     }
 
+    // MARK: - Parameter-set breadth
+
+    /// One ML-DSA parameter set, end to end across the FFI.
+    ///
+    /// Written as a helper with explicit parameter types and called three
+    /// times, rather than a table of closures: Swift's type checker gives up on
+    /// large heterogeneous literals containing function values, and this suite
+    /// has already hit that once.
+    private func checkMldsaSet(
+        name: String,
+        keypair: () throws -> KeyPair,
+        sign: (Data, Data, Data) throws -> Data,
+        verify: (Data, Data, Data, Data) throws -> Bool,
+        publicKeyLength: Int,
+        signatureLength: Int
+    ) throws {
+        let kp = try keypair()
+        XCTAssertEqual(kp.publicKey.count, publicKeyLength, "\(name) public key")
+        XCTAssertEqual(kp.secretKey.count, 32, "\(name) seed")
+
+        let msg = Data("\(name) across the ffi".utf8)
+        let sig = try sign(kp.secretKey, msg, Data())
+        XCTAssertEqual(sig.count, signatureLength, "\(name) signature")
+
+        let good = try verify(kp.publicKey, msg, Data(), sig)
+        XCTAssertTrue(good, "\(name) must verify its own signature")
+
+        let bad = try verify(kp.publicKey, Data("other".utf8), Data(), sig)
+        XCTAssertFalse(bad, "\(name) must not verify a different message")
+    }
+
+    /// Every exported ML-DSA parameter set must cross the FFI, not just
+    /// category 3. The deep behavioural checks above stay on ML-DSA-65; this is
+    /// the breadth check that no set was generated or wired wrongly, which a
+    /// Rust-side test cannot see because it never crosses the boundary.
+    ///
+    /// Mirrors `everyMldsaParameterSetCrossesTheBoundary` in the Android suite.
+    /// The sizes are FIPS 204's, repeated here deliberately: if a binding ever
+    /// marshalled the wrong set, matching lengths is the first thing to break.
+    func testEveryMldsaParameterSetCrossesTheBoundary() throws {
+        try checkMldsaSet(
+            name: "ML-DSA-44",
+            keypair: mldsa44Keypair,
+            sign: mldsa44Sign,
+            verify: mldsa44Verify,
+            publicKeyLength: 1312,
+            signatureLength: 2420
+        )
+        try checkMldsaSet(
+            name: "ML-DSA-65",
+            keypair: mldsa65Keypair,
+            sign: mldsa65Sign,
+            verify: mldsa65Verify,
+            publicKeyLength: 1952,
+            signatureLength: 3309
+        )
+        try checkMldsaSet(
+            name: "ML-DSA-87",
+            keypair: mldsa87Keypair,
+            sign: mldsa87Sign,
+            verify: mldsa87Verify,
+            publicKeyLength: 2592,
+            signatureLength: 4627
+        )
+    }
+
+    /// One ML-KEM parameter set, end to end across the FFI.
+    private func checkMlkemSet(
+        name: String,
+        keypair: () throws -> KeyPair,
+        encapsulate: (Data) throws -> Encapsulation,
+        decapsulate: (Data, Data) throws -> Data,
+        publicKeyLength: Int,
+        ciphertextLength: Int
+    ) throws {
+        let kp = try keypair()
+        XCTAssertEqual(kp.publicKey.count, publicKeyLength, "\(name) public key")
+        XCTAssertEqual(kp.secretKey.count, 64, "\(name) seed")
+
+        let enc = try encapsulate(kp.publicKey)
+        XCTAssertEqual(enc.ciphertext.count, ciphertextLength, "\(name) ciphertext")
+        XCTAssertEqual(enc.sharedSecret.count, 32, "\(name) shared secret")
+
+        let reopened = try decapsulate(kp.secretKey, enc.ciphertext)
+        XCTAssertEqual(reopened, enc.sharedSecret,
+                       "\(name) shared secrets must agree across the boundary")
+    }
+
+    /// Breadth check for the KEM sets: ciphertext sizes differ per category,
+    /// the shared secret is 32 bytes in all of them, and encapsulation and
+    /// decapsulation must agree across the boundary.
+    func testEveryMlkemParameterSetAgreesAcrossTheBoundary() throws {
+        try checkMlkemSet(
+            name: "ML-KEM-512",
+            keypair: mlkem512Keypair,
+            encapsulate: mlkem512Encapsulate,
+            decapsulate: mlkem512Decapsulate,
+            publicKeyLength: 800,
+            ciphertextLength: 768
+        )
+        try checkMlkemSet(
+            name: "ML-KEM-768",
+            keypair: mlkem768Keypair,
+            encapsulate: mlkem768Encapsulate,
+            decapsulate: mlkem768Decapsulate,
+            publicKeyLength: 1184,
+            ciphertextLength: 1088
+        )
+        try checkMlkemSet(
+            name: "ML-KEM-1024",
+            keypair: mlkem1024Keypair,
+            encapsulate: mlkem1024Encapsulate,
+            decapsulate: mlkem1024Decapsulate,
+            publicKeyLength: 1568,
+            ciphertextLength: 1568
+        )
+    }
+
+    /// A key from one parameter set must be refused by another. The sets differ
+    /// in key length, so this surfaces as a typed error, not as a silent
+    /// operation at the wrong security level.
+    func testParameterSetsRefuseEachOthersKeysAcrossTheBoundary() throws {
+        let kp = try mldsa65Keypair()
+        let msg = Data("cross set".utf8)
+        let sig = try mldsa65Sign(secretKey: kp.secretKey, msg: msg, ctx: Data())
+        expect(PqError.BadLength) {
+            _ = try mldsa44Verify(publicKey: kp.publicKey, msg: msg, ctx: Data(), signature: sig)
+        }
+        expect(PqError.BadLength) {
+            _ = try mldsa87Verify(publicKey: kp.publicKey, msg: msg, ctx: Data(), signature: sig)
+        }
+
+        let kem = try mlkem768Keypair()
+        expect(PqError.BadLength) { _ = try mlkem512Encapsulate(publicKey: kem.publicKey) }
+        expect(PqError.BadLength) { _ = try mlkem1024Encapsulate(publicKey: kem.publicKey) }
+    }
+
     private func expect(_ expected: PqError, _ body: () throws -> Void,
                         file: StaticString = #filePath, line: UInt = #line) {
         do {

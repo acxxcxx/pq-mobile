@@ -18,8 +18,17 @@ byte-for-byte deterministic regardless of whether `ktlint` is installed locally,
 matching CI.)
 
 Current output: `android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt` — `KeyPair`,
-`Encapsulation`, `PqException`, and `mldsa65Keypair/Sign/SignDeterministic/Verify`,
-`mlkem768Keypair/Encapsulate/Decapsulate`.
+`Encapsulation`, `PqException`, and one function group per parameter set:
+`mldsa44/65/87 Keypair/Sign/SignDeterministic/Verify` and
+`mlkem512/768/1024 Keypair/Encapsulate/Decapsulate`, 21 functions in all.
+
+**The committed bindings describe the default build**, which carries every
+parameter set. A consumer who builds with only some sets
+(`--no-default-features --features mldsa-65,mlkem-768`) gets a library that
+exports only those, and must regenerate its own bindings from that build —
+the committed files would declare functions the trimmed library does not
+contain. CI diffs these files against a default build, so regenerating against
+a trimmed one will fail the check.
 
 The `.kt` is tracked in git so a Kotlin consumer does not need a Rust
 toolchain to read the API, while the per-ABI `.so` files are **not** (see
