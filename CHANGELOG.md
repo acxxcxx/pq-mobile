@@ -23,6 +23,40 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `pq-mobile-ffi` now also builds as a `staticlib`, which is what the
   XCFramework links. The Android `cdylib` is unchanged.
 
+### Changed
+- `SECURITY.md` gains an **External review** section. The audit status is
+  unchanged and still stated plainly; what is new is that the project says it
+  is independent and unfunded, that no commercial audit is planned, and on what
+  terms it asks for outside review instead. `README.md`, `docs/REPORT.md` and
+  `docs/SECURITY_REVIEW.md` point at it rather than implying an audit is
+  pending.
+- `SECURITY.md` gains **What it is suitable for today**, which scopes the
+  warning instead of leaving it blanket: a comparison implementation for
+  conformance checking against another ML-DSA / ML-KEM implementation,
+  measuring what post-quantum cryptography costs on real phones, and
+  experiments. It also records the two limits of that first use — the authority
+  in such a check belongs to the NIST ACVP vectors, not to this library, and
+  this library's vector coverage is key generation and signature verification
+  only.
+- The pre-release warning is now **falsifiable**. `SECURITY.md` gains a **When
+  this warning changes** section: a five-row table of the evidence gaps that
+  stand between "do not use this" and the weaker statement the upstream crates
+  make, each with the condition that closes it. None of them needs funding.
+- Limitations are split into **properties of the design** and **evidence not
+  yet gathered**, in both `SECURITY.md` and `docs/REPORT.md`. Secret keys not
+  being wiped after they leave the library, and keys living in application
+  memory rather than secure hardware, are now stated as permanent consequences
+  of a byte-oriented FFI surface — a 1.0 release will say the same thing — and
+  no longer sit in a list that reads as pending work.
+- The audit clause is now explained as an **inherited ceiling**: both wrapped
+  crates state that they have never been independently audited, and a wrapper
+  cannot promise more assurance than what it wraps. Quoted where it is claimed.
+- Missing message-level ACVP sigGen / encapDecap coverage is recorded as a
+  limitation in its own right rather than only in the technical report.
+- `SECURITY.md` no longer claims there is no iOS build; it now describes the
+  Apple boundary as simulator-only on an x86_64 simulator, with the
+  `aarch64-apple-ios` slice compiled but never executed.
+
 ### Notes
 - Apple support is **simulator-verified only**. Nothing here has run on a
   physical iPhone yet, and keys are in app memory, not the Secure Enclave.
