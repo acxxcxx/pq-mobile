@@ -21,6 +21,16 @@
 
 uniffi::setup_scaffolding!();
 
+#[cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
+use pq_mobile_core::CryptoRng;
+use pq_mobile_core::Error as CoreError;
 #[cfg(any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
 use pq_mobile_core::KemScheme;
 #[cfg(feature = "mldsa-44")]
@@ -37,12 +47,38 @@ use pq_mobile_core::MlKem512Scheme;
 use pq_mobile_core::MlKem768Scheme;
 #[cfg(any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
 use pq_mobile_core::SigScheme;
-use pq_mobile_core::{CryptoRng, Error as CoreError};
+#[cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 use zeroize::Zeroizing;
 
 /// OS-backed CSPRNG bridged to the core's [`CryptoRng`].
+///
+/// Gated like the scheme exports: with no parameter set selected nothing calls
+/// it, and the workspace builds with `-D warnings`.
+#[cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 struct OsRng;
 
+#[cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 impl CryptoRng for OsRng {
     fn fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), CoreError> {
         getrandom::fill(dest).map_err(|_| CoreError::Rng)
@@ -131,6 +167,11 @@ pub struct Encapsulation {
 /// sets. And a parameter set chosen by an enum argument is a runtime value: a
 /// caller could pass the wrong one and get a length error at run time, where
 /// separate functions make the same mistake impossible to express.
+///
+/// Gated on the scheme rather than defined unconditionally: a build that asks
+/// for no ML-DSA set invokes this macro nowhere, and an uninvoked macro is a
+/// `unused_macros` error under the workspace's `-D warnings`.
+#[cfg(any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
 macro_rules! export_ml_dsa {
     ($scheme:ty, $keypair:ident, $sign:ident, $det:ident, $verify:ident) => {
         /// Generate a key pair for this parameter set using the OS CSPRNG.
@@ -218,7 +259,8 @@ export_ml_dsa!(
 // ---- ML-KEM (FIPS 203) ----
 
 /// Export one ML-KEM parameter set as three flat functions. Same reasoning as
-/// [`export_ml_dsa`].
+/// [`export_ml_dsa`], including the cfg gate.
+#[cfg(any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
 macro_rules! export_ml_kem {
     ($scheme:ty, $keypair:ident, $encaps:ident, $decaps:ident) => {
         /// Generate a key pair for this parameter set using the OS CSPRNG.
