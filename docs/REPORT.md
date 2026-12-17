@@ -142,14 +142,57 @@ fixed-message draw in deterministic mode.
 
 ### 5.4 Sizes
 
-Keys and outputs: ML-DSA-65 pk = 1952 B, sk(seed) = 32 B, sig = **3309 B**;
-ML-KEM-768 ek = 1184 B, sk(seed) = 64 B, ct = 1088 B, ss = 32 B.
+Keys and outputs, every parameter set. Each number is asserted against the
+backend's real output in `tests/parameter_sets.rs`, not copied from the
+standard:
 
-Stripped Android shared libraries, as built from this commit: arm64-v8a
-637,600 B, armeabi-v7a 378,952 B, x86_64 654,600 B (release, LTO,
-`strip = "symbols"`, NDK r26b, `minSdk 21`). Each library carries both
-schemes and the UniFFI scaffolding; a consumer that needs only one scheme
-can cut this down with the feature flags.
+| scheme | public key | secret key (seed) | signature / ciphertext | shared secret |
+|---|---:|---:|---:|---:|
+| ML-DSA-44 | 1312 B | 32 B | 2420 B | — |
+| ML-DSA-65 | 1952 B | 32 B | **3309 B** | — |
+| ML-DSA-87 | 2592 B | 32 B | 4627 B | — |
+| ML-KEM-512 | 800 B | 64 B | 768 B | 32 B |
+| ML-KEM-768 | 1184 B | 64 B | 1088 B | 32 B |
+| ML-KEM-1024 | 1568 B | 64 B | 1568 B | 32 B |
+
+The seed is 32 B for every ML-DSA set and 64 B for every ML-KEM set, and every
+ML-KEM category yields a 32-byte shared secret: the security level changes the
+lattice, not the KDF output.
+
+**Binary cost of carrying all six sets.** Stripped Android shared libraries,
+release, LTO, `strip = "symbols"`, NDK r26b, `minSdk 21`, both schemes and the
+UniFFI scaffolding. The "category 3 only" column was rebuilt from the previous
+commit on the same machine with the same toolchain, so the two columns are
+comparable rather than quoted from different runs:
+
+| ABI | category 3 only | all six sets | delta |
+|---|---:|---:|---:|
+| arm64-v8a | 639,632 B | 994,944 B | **+355,312 B (+55.5 %)** |
+| armeabi-v7a | 379,928 B | 550,216 B | +170,288 B (+44.8 %) |
+| x86_64 | 658,568 B | 966,736 B | +308,168 B (+46.8 %) |
+
+Adding parameter sets costs code size because each set monomorphises its own
+copy of the lattice arithmetic. Carried unconditionally that would pull against
+this library's own reason to exist — older and smaller devices — so each
+parameter set sits behind its own Cargo feature, and an application links only
+the sets it calls:
+
+| `arm64-v8a` build | bytes | vs default |
+|---|---:|---:|
+| default, all six sets | 994,944 | — |
+| `--no-default-features --features mldsa-65,mlkem-768` | **639,488** | **−355,456** |
+| `--no-default-features --features mldsa-65` | **517,784** | −477,160 |
+
+The middle row is the one that matters: trimming to category 3 lands **144
+bytes** from the 639,632-byte baseline that carried nothing else. The extra
+parameter sets are therefore genuinely optional rather than nominally so, and a
+caller who wants only ML-DSA-65 ends at roughly half the default library.
+
+`mldsa` and `mlkem` remain umbrella features meaning "every parameter set of
+this scheme", so an existing `--features mldsa,mlkem` build is unchanged. The
+bindings committed under `crates/pq-mobile-ffi/bindings/` describe the default
+build; a trimmed build exports fewer functions and needs its own regenerated
+bindings.
 
 ### 5.5 Observations
 
@@ -235,7 +278,8 @@ under which each is considered closed.
 - **Keys live in application memory, not secure hardware.** No Secure Enclave,
   StrongBox, or biometric gating; an in-process library cannot provide them
   (Q3).
-- Only the category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
+- No scheme outside ML-DSA and ML-KEM is offered yet. Every parameter set of
+  those two is available and individually selectable at build time (§5.4).
 
 **Evidence not yet gathered (expected to close):**
 - **Constant-time behaviour is only partly validated.** A `dudect` harness

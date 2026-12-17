@@ -7,6 +7,37 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Every parameter set of both schemes.** ML-DSA gains category 2 and 5
+  (`MlDsa44Scheme`, `MlDsa87Scheme`) alongside category 3, and ML-KEM gains
+  category 1 and 5 (`MlKem512Scheme`, `MlKem1024Scheme`). No new dependency and
+  no new algorithm: the wrapped RustCrypto crates already contained all six, and
+  only category 3 was being exposed. Category 3 remains the default to reach for.
+- The FFI surface exports each set under its own name (`mldsa44_*`,
+  `mldsa87_*`, `mlkem512_*`, `mlkem1024_*`), so the `v0.1.0` names
+  (`mldsa65_*`, `mlkem768_*`) are unchanged and no consumer has to be rewritten
+  to gain the others. A parameter set is therefore a compile-time choice in
+  every binding, not a runtime argument that could be passed wrongly.
+- NIST ACVP vectors for all six sets: 25 keyGen cases each for ML-DSA-44/65/87
+  and ML-KEM-512/768/1024, and 15 sigVer cases each for the three ML-DSA sets.
+  The extractor was validated by regenerating the three category-3 files
+  byte-for-byte identically to the committed ones.
+- `tests/parameter_sets.rs`: every declared key, signature and ciphertext
+  length is asserted against the backend's real output, parameter sets are
+  checked to reject each other's keys, and implicit rejection is verified for
+  each ML-KEM set.
+
+- **A Cargo feature per parameter set**, so the extra sets are genuinely
+  optional. Measured on `arm64-v8a`: the default build carrying all six is
+  994,944 B; `--no-default-features --features mldsa-65,mlkem-768` is
+  **639,488 B**, which lands 144 bytes from the 639,632-byte baseline that
+  carried category 3 alone; `--features mldsa-65` alone is 517,784 B. `mldsa`
+  and `mlkem` stay as umbrellas meaning every set of their scheme, so an
+  existing `--features mldsa,mlkem` build is unchanged.
+
+### Changed
+- `docs/REPORT.md` §5.4 now records the **measured** binary cost of each
+  parameter set combination, against a baseline rebuilt from the previous
+  commit on the same machine with the same toolchain.
 - **Apple platform support.** Generated Swift bindings (tracked, with a CI
   drift check like the Kotlin ones), an XCFramework assembled from the Rust
   `staticlib` for `aarch64-apple-ios` plus the fused simulator slices, and a

@@ -791,7 +791,71 @@ extension PqError: Foundation.LocalizedError {
 
 
 /**
- * Generate an ML-DSA-65 key pair using the OS CSPRNG.
+ * Generate a key pair for this parameter set using the OS CSPRNG.
+ *
+ * The parameter set is the one named in this function's own name.
+ */
+public func mldsa44Keypair()throws  -> KeyPair  {
+    return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa44_keypair($0
+    )
+})
+}
+/**
+ * Sign `msg` under context `ctx` (empty for none) with a seed secret
+ * key of this parameter set.
+ *
+ * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+ * is mixed in, so signing the same message twice gives different
+ * bytes. Both verify. This is the one you want unless a protocol
+ * demands otherwise.
+ */
+public func mldsa44Sign(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa44_sign(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),$0
+    )
+})
+}
+/**
+ * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+ * the same bytes.
+ *
+ * Only for protocols that require reproducible signatures.
+ * Deterministic lattice signing is the mode fault-injection attacks
+ * target, which matters on a device an attacker can hold; prefer the
+ * hedged function of the same parameter set.
+ */
+public func mldsa44SignDeterministic(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa44_sign_deterministic(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),$0
+    )
+})
+}
+/**
+ * Verify a signature of this parameter set. Returns `true` if
+ * valid, `false` if the signature is well-formed but does not verify;
+ * errors only on malformed input.
+ */
+public func mldsa44Verify(publicKey: Data, msg: Data, ctx: Data, signature: Data)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa44_verify(
+        FfiConverterData.lower(publicKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),
+        FfiConverterData.lower(signature),$0
+    )
+})
+}
+/**
+ * Generate a key pair for this parameter set using the OS CSPRNG.
+ *
+ * The parameter set is the one named in this function's own name.
  */
 public func mldsa65Keypair()throws  -> KeyPair  {
     return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -800,11 +864,13 @@ public func mldsa65Keypair()throws  -> KeyPair  {
 })
 }
 /**
- * Sign `msg` under context `ctx` (empty for none) with an ML-DSA-65 seed.
+ * Sign `msg` under context `ctx` (empty for none) with a seed secret
+ * key of this parameter set.
  *
- * Uses the hedged variant (the FIPS 204 default): fresh OS randomness is
- * mixed in, so signing the same message twice gives different bytes. Both
- * verify. This is the one you want unless a protocol demands otherwise.
+ * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+ * is mixed in, so signing the same message twice gives different
+ * bytes. Both verify. This is the one you want unless a protocol
+ * demands otherwise.
  */
 public func mldsa65Sign(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -816,12 +882,13 @@ public func mldsa65Sign(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
 })
 }
 /**
- * Sign `msg` **deterministically** — same (key, msg, ctx) always gives the
- * same bytes.
+ * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+ * the same bytes.
  *
- * Only for protocols that require reproducible signatures. Deterministic
- * lattice signing is the mode fault-injection attacks target, which matters
- * on a device an attacker can hold; prefer [`mldsa65_sign`].
+ * Only for protocols that require reproducible signatures.
+ * Deterministic lattice signing is the mode fault-injection attacks
+ * target, which matters on a device an attacker can hold; prefer the
+ * hedged function of the same parameter set.
  */
 public func mldsa65SignDeterministic(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -833,8 +900,9 @@ public func mldsa65SignDeterministic(secretKey: Data, msg: Data, ctx: Data)throw
 })
 }
 /**
- * Verify an ML-DSA-65 signature. Returns `true` if valid, `false` if the
- * signature is well-formed but does not verify; errors only on malformed input.
+ * Verify a signature of this parameter set. Returns `true` if
+ * valid, `false` if the signature is well-formed but does not verify;
+ * errors only on malformed input.
  */
 public func mldsa65Verify(publicKey: Data, msg: Data, ctx: Data, signature: Data)throws  -> Bool  {
     return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -847,7 +915,132 @@ public func mldsa65Verify(publicKey: Data, msg: Data, ctx: Data, signature: Data
 })
 }
 /**
- * Decapsulate a shared secret with an ML-KEM-768 seed secret key.
+ * Generate a key pair for this parameter set using the OS CSPRNG.
+ *
+ * The parameter set is the one named in this function's own name.
+ */
+public func mldsa87Keypair()throws  -> KeyPair  {
+    return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair($0
+    )
+})
+}
+/**
+ * Sign `msg` under context `ctx` (empty for none) with a seed secret
+ * key of this parameter set.
+ *
+ * Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+ * is mixed in, so signing the same message twice gives different
+ * bytes. Both verify. This is the one you want unless a protocol
+ * demands otherwise.
+ */
+public func mldsa87Sign(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa87_sign(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),$0
+    )
+})
+}
+/**
+ * Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+ * the same bytes.
+ *
+ * Only for protocols that require reproducible signatures.
+ * Deterministic lattice signing is the mode fault-injection attacks
+ * target, which matters on a device an attacker can hold; prefer the
+ * hedged function of the same parameter set.
+ */
+public func mldsa87SignDeterministic(secretKey: Data, msg: Data, ctx: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa87_sign_deterministic(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),$0
+    )
+})
+}
+/**
+ * Verify a signature of this parameter set. Returns `true` if
+ * valid, `false` if the signature is well-formed but does not verify;
+ * errors only on malformed input.
+ */
+public func mldsa87Verify(publicKey: Data, msg: Data, ctx: Data, signature: Data)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa87_verify(
+        FfiConverterData.lower(publicKey),
+        FfiConverterData.lower(msg),
+        FfiConverterData.lower(ctx),
+        FfiConverterData.lower(signature),$0
+    )
+})
+}
+/**
+ * Decapsulate a shared secret with a seed secret key of this
+ * parameter set.
+ */
+public func mlkem1024Decapsulate(secretKey: Data, ciphertext: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem1024_decapsulate(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(ciphertext),$0
+    )
+})
+}
+/**
+ * Encapsulate a shared secret to a public key of this parameter set.
+ */
+public func mlkem1024Encapsulate(publicKey: Data)throws  -> Encapsulation  {
+    return try  FfiConverterTypeEncapsulation_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem1024_encapsulate(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
+/**
+ * Generate a key pair for this parameter set using the OS CSPRNG.
+ */
+public func mlkem1024Keypair()throws  -> KeyPair  {
+    return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem1024_keypair($0
+    )
+})
+}
+/**
+ * Decapsulate a shared secret with a seed secret key of this
+ * parameter set.
+ */
+public func mlkem512Decapsulate(secretKey: Data, ciphertext: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem512_decapsulate(
+        FfiConverterData.lower(secretKey),
+        FfiConverterData.lower(ciphertext),$0
+    )
+})
+}
+/**
+ * Encapsulate a shared secret to a public key of this parameter set.
+ */
+public func mlkem512Encapsulate(publicKey: Data)throws  -> Encapsulation  {
+    return try  FfiConverterTypeEncapsulation_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem512_encapsulate(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
+/**
+ * Generate a key pair for this parameter set using the OS CSPRNG.
+ */
+public func mlkem512Keypair()throws  -> KeyPair  {
+    return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mlkem512_keypair($0
+    )
+})
+}
+/**
+ * Decapsulate a shared secret with a seed secret key of this
+ * parameter set.
  */
 public func mlkem768Decapsulate(secretKey: Data, ciphertext: Data)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -858,7 +1051,7 @@ public func mlkem768Decapsulate(secretKey: Data, ciphertext: Data)throws  -> Dat
 })
 }
 /**
- * Encapsulate a shared secret to an ML-KEM-768 public key.
+ * Encapsulate a shared secret to a public key of this parameter set.
  */
 public func mlkem768Encapsulate(publicKey: Data)throws  -> Encapsulation  {
     return try  FfiConverterTypeEncapsulation_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -868,7 +1061,7 @@ public func mlkem768Encapsulate(publicKey: Data)throws  -> Encapsulation  {
 })
 }
 /**
- * Generate an ML-KEM-768 key pair using the OS CSPRNG.
+ * Generate a key pair for this parameter set using the OS CSPRNG.
  */
 public func mlkem768Keypair()throws  -> KeyPair  {
     return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
@@ -892,25 +1085,67 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 42353) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair() != 50240) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 24241) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign() != 4565) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic() != 8650) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign_deterministic() != 15851) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify() != 36467) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_verify() != 15956) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_decapsulate() != 22550) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 54380) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_encapsulate() != 30310) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 60537) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_keypair() != 9921) {
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic() != 18429) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify() != 29652) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair() != 19690) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign() != 51965) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign_deterministic() != 35216) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_verify() != 38236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem1024_decapsulate() != 34699) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem1024_encapsulate() != 64799) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem1024_keypair() != 24975) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem512_decapsulate() != 40232) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem512_encapsulate() != 13711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem512_keypair() != 48422) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_decapsulate() != 57480) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_encapsulate() != 41009) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mlkem768_keypair() != 10454) {
         return InitializationResult.apiChecksumMismatch
     }
 

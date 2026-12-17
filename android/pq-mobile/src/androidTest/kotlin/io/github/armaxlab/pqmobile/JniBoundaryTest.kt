@@ -9,11 +9,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import uniffi.pq_mobile_ffi.KeyPair
 import uniffi.pq_mobile_ffi.PqException
+import uniffi.pq_mobile_ffi.mldsa44Keypair
+import uniffi.pq_mobile_ffi.mldsa44Sign
+import uniffi.pq_mobile_ffi.mldsa44Verify
 import uniffi.pq_mobile_ffi.mldsa65Keypair
 import uniffi.pq_mobile_ffi.mldsa65Sign
 import uniffi.pq_mobile_ffi.mldsa65SignDeterministic
 import uniffi.pq_mobile_ffi.mldsa65Verify
+import uniffi.pq_mobile_ffi.mldsa87Keypair
+import uniffi.pq_mobile_ffi.mldsa87Sign
+import uniffi.pq_mobile_ffi.mldsa87Verify
+import uniffi.pq_mobile_ffi.mlkem1024Decapsulate
+import uniffi.pq_mobile_ffi.mlkem1024Encapsulate
+import uniffi.pq_mobile_ffi.mlkem1024Keypair
+import uniffi.pq_mobile_ffi.mlkem512Decapsulate
+import uniffi.pq_mobile_ffi.mlkem512Encapsulate
+import uniffi.pq_mobile_ffi.mlkem512Keypair
 import uniffi.pq_mobile_ffi.mlkem768Decapsulate
 import uniffi.pq_mobile_ffi.mlkem768Encapsulate
 import uniffi.pq_mobile_ffi.mlkem768Keypair
@@ -191,6 +204,112 @@ class JniBoundaryTest {
             if (expect) accepted++ else rejected++
         }
         assertTrue("want accept and reject cases", accepted > 0 && rejected > 0)
+    }
+
+    /**
+     * Every exported parameter set must cross JNI, not just category 3. The
+     * deep behavioural checks above stay on ML-DSA-65; this is the breadth
+     * check that no set was generated or wired wrongly, which a Rust-side test
+     * cannot see because it never crosses the boundary.
+     *
+     * Sizes come from FIPS 204 and are the same numbers the Rust tests assert
+     * against real output, repeated here deliberately: if a binding ever
+     * marshalled the wrong set, matching lengths is the first thing to break.
+     */
+    @Test
+    fun everyMldsaParameterSetCrossesTheBoundary() {
+        data class SigSet(
+            val name: String,
+            val keypair: () -> KeyPair,
+            val sign: (ByteArray, ByteArray, ByteArray) -> ByteArray,
+            val verify: (ByteArray, ByteArray, ByteArray, ByteArray) -> Boolean,
+            val pkLen: Int,
+            val sigLen: Int,
+        )
+
+        val sets = listOf(
+            SigSet("ML-DSA-44", ::mldsa44Keypair, ::mldsa44Sign, ::mldsa44Verify, 1312, 2420),
+            SigSet("ML-DSA-65", ::mldsa65Keypair, ::mldsa65Sign, ::mldsa65Verify, 1952, 3309),
+            SigSet("ML-DSA-87", ::mldsa87Keypair, ::mldsa87Sign, ::mldsa87Verify, 2592, 4627),
+        )
+
+        for (s in sets) {
+            val kp = s.keypair()
+            assertEquals("${s.name} public key", s.pkLen, kp.publicKey.size)
+            assertEquals("${s.name} seed", 32, kp.secretKey.size)
+
+            val msg = "${s.name} across jni".toByteArray()
+            val sig = s.sign(kp.secretKey, msg, empty)
+            assertEquals("${s.name} signature", s.sigLen, sig.size)
+            assertTrue("${s.name} must verify its own signature", s.verify(kp.publicKey, msg, empty, sig))
+            assertFalse(
+                "${s.name} must not verify a different message",
+                s.verify(kp.publicKey, "other".toByteArray(), empty, sig),
+            )
+        }
+    }
+
+    /**
+     * Same breadth check for the KEM sets: ciphertext sizes differ per
+     * category, the shared secret is 32 bytes in all of them, and
+     * encapsulation and decapsulation must agree across the boundary.
+     */
+    @Test
+    fun everyMlkemParameterSetAgreesAcrossTheBoundary() {
+        data class KemSet(
+            val name: String,
+            val keypair: () -> KeyPair,
+            val encapsulate: (ByteArray) -> uniffi.pq_mobile_ffi.Encapsulation,
+            val decapsulate: (ByteArray, ByteArray) -> ByteArray,
+            val pkLen: Int,
+            val ctLen: Int,
+        )
+
+        val sets = listOf(
+            KemSet("ML-KEM-512", ::mlkem512Keypair, ::mlkem512Encapsulate, ::mlkem512Decapsulate, 800, 768),
+            KemSet("ML-KEM-768", ::mlkem768Keypair, ::mlkem768Encapsulate, ::mlkem768Decapsulate, 1184, 1088),
+            KemSet(
+                "ML-KEM-1024",
+                ::mlkem1024Keypair,
+                ::mlkem1024Encapsulate,
+                ::mlkem1024Decapsulate,
+                1568,
+                1568,
+            ),
+        )
+
+        for (s in sets) {
+            val kp = s.keypair()
+            assertEquals("${s.name} public key", s.pkLen, kp.publicKey.size)
+            assertEquals("${s.name} seed", 64, kp.secretKey.size)
+
+            val enc = s.encapsulate(kp.publicKey)
+            assertEquals("${s.name} ciphertext", s.ctLen, enc.ciphertext.size)
+            assertEquals("${s.name} shared secret", 32, enc.sharedSecret.size)
+            assertArrayEquals(
+                "${s.name} shared secrets must agree across the boundary",
+                enc.sharedSecret,
+                s.decapsulate(kp.secretKey, enc.ciphertext),
+            )
+        }
+    }
+
+    /**
+     * A key from one parameter set must be refused by another. The sets differ
+     * in key length, so this surfaces as a typed `PqException`, not as a silent
+     * operation at the wrong security level.
+     */
+    @Test
+    fun parameterSetsRefuseEachOthersKeysAcrossTheBoundary() {
+        val kp = mldsa65Keypair()
+        val msg = "cross set".toByteArray()
+        val sig = mldsa65Sign(kp.secretKey, msg, empty)
+        expect<PqException.BadLength> { mldsa44Verify(kp.publicKey, msg, empty, sig) }
+        expect<PqException.BadLength> { mldsa87Verify(kp.publicKey, msg, empty, sig) }
+
+        val kem = mlkem768Keypair()
+        expect<PqException.BadLength> { mlkem512Encapsulate(kem.publicKey) }
+        expect<PqException.BadLength> { mlkem1024Encapsulate(kem.publicKey) }
     }
 
     private fun unhex(s: String): ByteArray =

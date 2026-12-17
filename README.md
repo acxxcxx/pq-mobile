@@ -5,14 +5,18 @@ library with a dependency-light Rust core, built so constrained devices can
 sign and verify with NIST post-quantum schemes.
 
 > **Status: phase 1 (core schemes + Android FFI).** The `no_std` core defines
-> unified traits and wraps **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203)
-> behind the `mldsa` / `mlkem` feature flags, using the vetted RustCrypto crates
+> unified traits and wraps **ML-DSA** (FIPS 204) and **ML-KEM** (FIPS 203)
+> behind per-parameter-set feature flags — **every parameter set of both**
+> (ML-DSA-44/65/87, ML-KEM-512/768/1024), with category 3 the default to reach
+> for and each set individually droppable at build time — using the vetted
+> RustCrypto crates
 > (hedged signing by default, deterministic as an explicit opt-in; 32/64-byte
 > seeds as the secret-key form). A UniFFI
 > surface (`pq-mobile-ffi`) generates Kotlin bindings, and the library
 > cross-compiles to Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Conformance
 > is checked by an in-tree KAT harness (LAMPS key-gen plus NIST ACVP key-gen and
-> ML-DSA signature-verification vectors) on top of the upstream crates' own KATs.
+> ML-DSA signature-verification vectors, replayed for **all six parameter
+> sets**) on top of the upstream crates' own KATs.
 > Swift bindings and an XCFramework for Apple platforms are built and tested on
 > an iOS Simulator; a physical-iPhone run is still outstanding.
 > SLH-DSA, signature compression, Flutter bindings, and the full device
@@ -84,6 +88,30 @@ cargo test --features mldsa,mlkem
 cargo clippy --workspace --all-targets --features mldsa,mlkem -- -D warnings
 cargo fmt --all --check
 ```
+
+### Choosing parameter sets
+
+Each FIPS parameter set is its own feature, because each one monomorphises its
+own copy of the lattice arithmetic. Link only what the application calls:
+
+| Feature | Scheme |
+|---|---|
+| `mldsa-44`, `mldsa-65`, `mldsa-87` | ML-DSA (FIPS 204), category 2 / 3 / 5 |
+| `mlkem-512`, `mlkem-768`, `mlkem-1024` | ML-KEM (FIPS 203), category 1 / 3 / 5 |
+| `mldsa`, `mlkem` | umbrellas: every set of that scheme |
+
+Measured on `arm64-v8a` (release, LTO, stripped, NDK r26b): the default build
+carrying all six sets is 994,944 B; `mldsa-65,mlkem-768` is 639,488 B;
+`mldsa-65` alone is 517,784 B. Full numbers and method in
+[`docs/REPORT.md`](docs/REPORT.md) §5.4.
+
+```sh
+cargo build -p pq-mobile-ffi --no-default-features --features mldsa-65,mlkem-768
+```
+
+A trimmed build exports only the functions for the sets it contains, so it
+needs its own regenerated bindings; the files committed under
+`crates/pq-mobile-ffi/bindings/` describe the default build.
 
 Note that a bare `cargo test` at the workspace root is *not* the feature-free
 build: `pq-mobile-bench` depends on the core with `mldsa,mlkem`, and Cargo's

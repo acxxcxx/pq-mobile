@@ -6,7 +6,14 @@
 //! covered by the upstream crates' ACVP KATs; here we check that our mapping
 //! onto `SigScheme` / `KemScheme` is correct and stable.
 
-#![cfg(any(feature = "mldsa", feature = "mlkem"))]
+#![cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 
 use pq_mobile_core::{CryptoRng, Error};
 
@@ -38,7 +45,7 @@ impl CryptoRng for FailingRng {
     }
 }
 
-#[cfg(feature = "mldsa")]
+#[cfg(feature = "mldsa-65")]
 mod mldsa {
     use super::{FailingRng, TestRng};
     use pq_mobile_core::{Error, MlDsa65Scheme, SigScheme};
@@ -191,7 +198,7 @@ mod mldsa {
     }
 }
 
-#[cfg(feature = "mlkem")]
+#[cfg(feature = "mlkem-768")]
 mod mlkem {
     use super::{FailingRng, TestRng};
     use pq_mobile_core::{Error, KemScheme, MlKem768Scheme};

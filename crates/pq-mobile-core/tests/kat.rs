@@ -7,11 +7,24 @@
 //! it must derive to, so passing proves our seed -> public-key path is
 //! byte-for-byte correct against an outside source — not just self-consistent.
 //!
+//! On top of those, the NIST ACVP `keyGen` and `sigVer` vectors are replayed
+//! for **every** parameter set of both schemes, not just category 3: 25 keyGen
+//! cases each for ML-DSA-44/65/87 and ML-KEM-512/768/1024, and 15 sigVer cases
+//! each for the three ML-DSA sets.
+//!
 //! Vectors live in `tests/vectors/` (see that folder's README for provenance).
-//! Full ACVP sigGen / encapDecap message-level KATs need the NIST ACVP vector
-//! download and are tracked separately in the roadmap.
+//! Full ACVP sigGen / encapDecap message-level KATs need the expanded private
+//! key the ACVP files carry, which this crate's seed-based API does not take,
+//! and are tracked separately in the roadmap.
 
-#![cfg(any(feature = "mldsa", feature = "mlkem"))]
+#![cfg(any(
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 
 use pq_mobile_core::{CryptoRng, Error};
 
@@ -60,7 +73,7 @@ fn lines(data: &str) -> impl Iterator<Item = &str> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
 }
 
-#[cfg(feature = "mldsa")]
+#[cfg(feature = "mldsa-65")]
 #[test]
 fn ml_dsa_65_keygen_kat() {
     use pq_mobile_core::{MlDsa65Scheme, SigScheme};
@@ -77,7 +90,7 @@ fn ml_dsa_65_keygen_kat() {
     );
 }
 
-#[cfg(feature = "mlkem")]
+#[cfg(feature = "mlkem-768")]
 #[test]
 fn ml_kem_768_keygen_kat() {
     use pq_mobile_core::{KemScheme, MlKem768Scheme};
@@ -95,70 +108,70 @@ fn ml_kem_768_keygen_kat() {
 }
 
 // ---- NIST ACVP vectors (usnistgov/ACVP-Server) ----
+//
+// One generic helper per operation, instantiated for every parameter set. The
+// point of a KAT is that it is the same check against an outside source, so
+// running three copies of hand-written code would be three chances to make the
+// check weaker for one set without noticing.
 
-#[cfg(feature = "mldsa")]
-#[test]
-fn ml_dsa_65_keygen_acvp() {
-    use pq_mobile_core::{MlDsa65Scheme, SigScheme};
-
-    let data = include_str!("vectors/acvp/ml-dsa-65-keygen.txt");
+/// Replay an ACVP `keyGen` file through a signature scheme: `SEED PK` per line.
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+fn sig_keygen_acvp<S: pq_mobile_core::SigScheme>(data: &str) {
     let mut n = 0;
     for line in lines(data) {
         let mut it = line.split_whitespace();
-        let seed = unhex(it.next().unwrap());
-        let expect_pk = unhex(it.next().unwrap());
-        let (pk, sk) = MlDsa65Scheme::keypair(&mut FixedRng::new(&seed)).unwrap();
-        assert_eq!(sk, seed);
-        assert_eq!(pk, expect_pk, "ACVP ML-DSA-65 keyGen pk mismatch");
+        let seed = unhex(it.next().expect("seed field"));
+        let expect_pk = unhex(it.next().expect("pk field"));
+        let (pk, sk) = S::keypair(&mut FixedRng::new(&seed)).unwrap();
+        assert_eq!(sk, seed, "{}: secret key must be the seed", S::NAME);
+        assert_eq!(pk, expect_pk, "{} ACVP keyGen pk mismatch", S::NAME);
         n += 1;
     }
     assert!(
         n >= 25,
-        "expected the full ACVP ML-DSA-65 keyGen set, got {n}"
+        "{}: expected the full ACVP keyGen set, got {n}",
+        S::NAME
     );
 }
 
-#[cfg(feature = "mlkem")]
-#[test]
-fn ml_kem_768_keygen_acvp() {
-    use pq_mobile_core::{KemScheme, MlKem768Scheme};
-
-    let data = include_str!("vectors/acvp/ml-kem-768-keygen.txt");
+/// Replay an ACVP `keyGen` file through a KEM: `SEED(d||z) EK` per line.
+#[cfg(all(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
+fn kem_keygen_acvp<S: pq_mobile_core::KemScheme>(data: &str) {
     let mut n = 0;
     for line in lines(data) {
         let mut it = line.split_whitespace();
-        let seed = unhex(it.next().unwrap()); // d || z
-        let expect_ek = unhex(it.next().unwrap());
-        let (ek, sk) = MlKem768Scheme::keypair(&mut FixedRng::new(&seed)).unwrap();
-        assert_eq!(sk, seed);
-        assert_eq!(ek, expect_ek, "ACVP ML-KEM-768 keyGen ek mismatch");
+        let seed = unhex(it.next().expect("seed field")); // d || z
+        let expect_ek = unhex(it.next().expect("ek field"));
+        let (ek, sk) = S::keypair(&mut FixedRng::new(&seed)).unwrap();
+        assert_eq!(sk, seed, "{}: secret key must be the seed", S::NAME);
+        assert_eq!(ek, expect_ek, "{} ACVP keyGen ek mismatch", S::NAME);
         n += 1;
     }
     assert!(
         n >= 25,
-        "expected the full ACVP ML-KEM-768 keyGen set, got {n}"
+        "{}: expected the full ACVP keyGen set, got {n}",
+        S::NAME
     );
 }
 
-#[cfg(feature = "mldsa")]
-#[test]
-fn ml_dsa_65_sigver_acvp() {
-    use pq_mobile_core::{MlDsa65Scheme, SigScheme};
-
-    // Each line: FLAG PK MSG CTX SIG  (external / pure / no external-mu).
-    let data = include_str!("vectors/acvp/ml-dsa-65-sigver.txt");
+/// Replay an ACVP `sigVer` file: `FLAG PK MSG CTX SIG` per line. The verdict
+/// must match NIST's for every case, and the file must contain both verdicts —
+/// a file of nothing but rejects would pass a wrapper that never verifies
+/// anything at all.
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+fn sig_sigver_acvp<S: pq_mobile_core::SigScheme>(data: &str) {
     let (mut pass, mut fail) = (0, 0);
     for line in lines(data) {
         let mut it = line.split_whitespace();
-        let flag = it.next().unwrap();
-        let pk = unhex(it.next().unwrap());
-        let msg = unhex(it.next().unwrap());
-        let ctx = unhex(it.next().unwrap());
-        let sig = unhex(it.next().unwrap());
+        let flag = it.next().expect("flag field");
+        let pk = unhex(it.next().expect("pk field"));
+        let msg = unhex(it.next().expect("msg field"));
+        let ctx = unhex(it.next().expect("ctx field"));
+        let sig = unhex(it.next().expect("sig field"));
 
-        let got = MlDsa65Scheme::verify(&pk, &msg, &ctx, &sig).is_ok();
+        let got = S::verify(&pk, &msg, &ctx, &sig).is_ok();
         let expect = flag == "1";
-        assert_eq!(got, expect, "ACVP ML-DSA-65 sigVer verdict mismatch");
+        assert_eq!(got, expect, "{} ACVP sigVer verdict mismatch", S::NAME);
         if expect {
             pass += 1;
         } else {
@@ -167,6 +180,37 @@ fn ml_dsa_65_sigver_acvp() {
     }
     assert!(
         pass > 0 && fail > 0,
-        "want both accept and reject cases (pass={pass}, fail={fail})"
+        "{}: want both accept and reject cases (pass={pass}, fail={fail})",
+        S::NAME
     );
+}
+
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+#[test]
+fn ml_dsa_keygen_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlDsa44Scheme, MlDsa65Scheme, MlDsa87Scheme};
+
+    sig_keygen_acvp::<MlDsa44Scheme>(include_str!("vectors/acvp/ml-dsa-44-keygen.txt"));
+    sig_keygen_acvp::<MlDsa65Scheme>(include_str!("vectors/acvp/ml-dsa-65-keygen.txt"));
+    sig_keygen_acvp::<MlDsa87Scheme>(include_str!("vectors/acvp/ml-dsa-87-keygen.txt"));
+}
+
+#[cfg(all(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
+#[test]
+fn ml_kem_keygen_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlKem1024Scheme, MlKem512Scheme, MlKem768Scheme};
+
+    kem_keygen_acvp::<MlKem512Scheme>(include_str!("vectors/acvp/ml-kem-512-keygen.txt"));
+    kem_keygen_acvp::<MlKem768Scheme>(include_str!("vectors/acvp/ml-kem-768-keygen.txt"));
+    kem_keygen_acvp::<MlKem1024Scheme>(include_str!("vectors/acvp/ml-kem-1024-keygen.txt"));
+}
+
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+#[test]
+fn ml_dsa_sigver_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlDsa44Scheme, MlDsa65Scheme, MlDsa87Scheme};
+
+    sig_sigver_acvp::<MlDsa44Scheme>(include_str!("vectors/acvp/ml-dsa-44-sigver.txt"));
+    sig_sigver_acvp::<MlDsa65Scheme>(include_str!("vectors/acvp/ml-dsa-65-sigver.txt"));
+    sig_sigver_acvp::<MlDsa87Scheme>(include_str!("vectors/acvp/ml-dsa-87-sigver.txt"));
 }

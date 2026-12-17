@@ -251,6 +251,27 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureStr
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_KEYPAIR
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa44_keypair(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_SIGN
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_SIGN
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa44_sign(RustBuffer secret_key, RustBuffer msg, RustBuffer ctx, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_SIGN_DETERMINISTIC
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_SIGN_DETERMINISTIC
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa44_sign_deterministic(RustBuffer secret_key, RustBuffer msg, RustBuffer ctx, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_VERIFY
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA44_VERIFY
+int8_t uniffi_pq_mobile_ffi_fn_func_mldsa44_verify(RustBuffer public_key, RustBuffer msg, RustBuffer ctx, RustBuffer signature, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA65_KEYPAIR
 #define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA65_KEYPAIR
 RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa65_keypair(RustCallStatus *_Nonnull out_status
@@ -270,6 +291,59 @@ RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa65_sign_deterministic(RustBuffer se
 #ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA65_VERIFY
 #define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA65_VERIFY
 int8_t uniffi_pq_mobile_ffi_fn_func_mldsa65_verify(RustBuffer public_key, RustBuffer msg, RustBuffer ctx, RustBuffer signature, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_KEYPAIR
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_SIGN
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_SIGN
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa87_sign(RustBuffer secret_key, RustBuffer msg, RustBuffer ctx, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_SIGN_DETERMINISTIC
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_SIGN_DETERMINISTIC
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mldsa87_sign_deterministic(RustBuffer secret_key, RustBuffer msg, RustBuffer ctx, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_VERIFY
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLDSA87_VERIFY
+int8_t uniffi_pq_mobile_ffi_fn_func_mldsa87_verify(RustBuffer public_key, RustBuffer msg, RustBuffer ctx, RustBuffer signature, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_DECAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_DECAPSULATE
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem1024_decapsulate(RustBuffer secret_key, RustBuffer ciphertext, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_ENCAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_ENCAPSULATE
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem1024_encapsulate(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM1024_KEYPAIR
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem1024_keypair(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_DECAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_DECAPSULATE
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem512_decapsulate(RustBuffer secret_key, RustBuffer ciphertext, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_ENCAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_ENCAPSULATE
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem512_encapsulate(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM512_KEYPAIR
+RustBuffer uniffi_pq_mobile_ffi_fn_func_mlkem512_keypair(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_FN_FUNC_MLKEM768_DECAPSULATE
@@ -568,6 +642,30 @@ void ffi_pq_mobile_ffi_rust_future_free_void(uint64_t handle
 void ffi_pq_mobile_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_KEYPAIR
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_SIGN
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_SIGN
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_SIGN_DETERMINISTIC
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_SIGN_DETERMINISTIC
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign_deterministic(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_VERIFY
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA44_VERIFY
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa44_verify(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA65_KEYPAIR
 #define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA65_KEYPAIR
 uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair(void
@@ -589,6 +687,66 @@ uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA65_VERIFY
 #define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA65_VERIFY
 uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_KEYPAIR
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_SIGN
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_SIGN
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_SIGN_DETERMINISTIC
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_SIGN_DETERMINISTIC
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign_deterministic(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_VERIFY
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLDSA87_VERIFY
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mldsa87_verify(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_DECAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_DECAPSULATE
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem1024_decapsulate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_ENCAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_ENCAPSULATE
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem1024_encapsulate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM1024_KEYPAIR
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem1024_keypair(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_DECAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_DECAPSULATE
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem512_decapsulate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_ENCAPSULATE
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_ENCAPSULATE
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem512_encapsulate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_KEYPAIR
+#define UNIFFI_FFIDEF_UNIFFI_PQ_MOBILE_FFI_CHECKSUM_FUNC_MLKEM512_KEYPAIR
+uint16_t uniffi_pq_mobile_ffi_checksum_func_mlkem512_keypair(void
     
 );
 #endif

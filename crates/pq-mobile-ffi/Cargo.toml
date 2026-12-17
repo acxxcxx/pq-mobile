@@ -20,12 +20,31 @@ path = "src/bin/uniffi-bindgen.rs"
 required-features = ["cli"]
 
 [dependencies]
-pq-mobile-core = { path = "../pq-mobile-core", features = ["mldsa", "mlkem"] }
+pq-mobile-core = { path = "../pq-mobile-core", default-features = false }
 uniffi = { version = "0.29" }
 getrandom = "0.4"
 zeroize = "1.8"
 
 [features]
+# The default is the whole surface, because the committed bindings in
+# `bindings/` describe the whole surface and CI diffs them against a default
+# build. An application that wants a smaller library turns the default off,
+# names the parameter sets it calls, and regenerates its own bindings:
+#
+#     cargo build -p pq-mobile-ffi --no-default-features \
+#       --features mldsa-65,mlkem-768
+#
+default = ["mldsa", "mlkem"]
+
+mldsa = ["mldsa-44", "mldsa-65", "mldsa-87"]
+mldsa-44 = ["pq-mobile-core/mldsa-44"]
+mldsa-65 = ["pq-mobile-core/mldsa-65"]
+mldsa-87 = ["pq-mobile-core/mldsa-87"]
+mlkem = ["mlkem-512", "mlkem-768", "mlkem-1024"]
+mlkem-512 = ["pq-mobile-core/mlkem-512"]
+mlkem-768 = ["pq-mobile-core/mlkem-768"]
+mlkem-1024 = ["pq-mobile-core/mlkem-1024"]
+
 # Enables the uniffi-bindgen CLI binary (host-side binding generation only;
 # keep it off for the Android/iOS cdylib so clap etc. are not linked in).
 cli = ["uniffi/cli"]

@@ -5,15 +5,39 @@
 //! comes from the OS CSPRNG (`getrandom`), so callers never pass an RNG.
 //!
 //! Keys and signatures are plain byte arrays; secret keys are the seed form
-//! (32 B for ML-DSA-65, 64 B for ML-KEM-768).
+//! (32 B for every ML-DSA parameter set, 64 B for every ML-KEM one).
+//!
+//! All three parameter sets of each scheme are exported, named after the set:
+//! `mldsa44_*`, `mldsa65_*`, `mldsa87_*`, `mlkem512_*`, `mlkem768_*`,
+//! `mlkem1024_*`. Reach for category 3 (`mldsa65_*`, `mlkem768_*`) unless you
+//! have a reason not to.
+//!
+//! Each set sits behind its own Cargo feature, all on by default. Building with
+//! only the sets an application calls drops both the code and the exported
+//! functions for the rest; the bindings committed under `bindings/` describe
+//! the default build, so a trimmed build needs its own regenerated bindings.
 
 #![forbid(unsafe_code)]
 
 uniffi::setup_scaffolding!();
 
-use pq_mobile_core::{
-    CryptoRng, Error as CoreError, KemScheme, MlDsa65Scheme, MlKem768Scheme, SigScheme,
-};
+#[cfg(any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
+use pq_mobile_core::KemScheme;
+#[cfg(feature = "mldsa-44")]
+use pq_mobile_core::MlDsa44Scheme;
+#[cfg(feature = "mldsa-65")]
+use pq_mobile_core::MlDsa65Scheme;
+#[cfg(feature = "mldsa-87")]
+use pq_mobile_core::MlDsa87Scheme;
+#[cfg(feature = "mlkem-1024")]
+use pq_mobile_core::MlKem1024Scheme;
+#[cfg(feature = "mlkem-512")]
+use pq_mobile_core::MlKem512Scheme;
+#[cfg(feature = "mlkem-768")]
+use pq_mobile_core::MlKem768Scheme;
+#[cfg(any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+use pq_mobile_core::SigScheme;
+use pq_mobile_core::{CryptoRng, Error as CoreError};
 use zeroize::Zeroizing;
 
 /// OS-backed CSPRNG bridged to the core's [`CryptoRng`].
@@ -97,91 +121,167 @@ pub struct Encapsulation {
     pub shared_secret: Vec<u8>,
 }
 
-// ---- ML-DSA-65 (FIPS 204) ----
+// ---- ML-DSA (FIPS 204) ----
 
-/// Generate an ML-DSA-65 key pair using the OS CSPRNG.
-#[uniffi::export]
-pub fn mldsa65_keypair() -> Result<KeyPair, PqError> {
-    let (public_key, secret_key) = MlDsa65Scheme::keypair(&mut OsRng)?;
-    Ok(KeyPair {
-        public_key,
-        secret_key,
-    })
-}
-
-/// Sign `msg` under context `ctx` (empty for none) with an ML-DSA-65 seed.
+/// Export one ML-DSA parameter set as four flat functions.
 ///
-/// Uses the hedged variant (the FIPS 204 default): fresh OS randomness is
-/// mixed in, so signing the same message twice gives different bytes. Both
-/// verify. This is the one you want unless a protocol demands otherwise.
-#[uniffi::export]
-pub fn mldsa65_sign(secret_key: Vec<u8>, msg: Vec<u8>, ctx: Vec<u8>) -> Result<Vec<u8>, PqError> {
-    let secret_key = Zeroizing::new(secret_key);
-    Ok(MlDsa65Scheme::sign(&mut OsRng, &secret_key, &msg, &ctx)?)
+/// Flat per-set functions rather than one function taking a parameter-set enum.
+/// Two reasons. The names already shipped in `v0.1.0` (`mldsa65_*`) keep
+/// working untouched, so no consumer has to be rewritten to gain the other
+/// sets. And a parameter set chosen by an enum argument is a runtime value: a
+/// caller could pass the wrong one and get a length error at run time, where
+/// separate functions make the same mistake impossible to express.
+macro_rules! export_ml_dsa {
+    ($scheme:ty, $keypair:ident, $sign:ident, $det:ident, $verify:ident) => {
+        /// Generate a key pair for this parameter set using the OS CSPRNG.
+        ///
+        /// The parameter set is the one named in this function's own name.
+        #[uniffi::export]
+        pub fn $keypair() -> Result<KeyPair, PqError> {
+            let (public_key, secret_key) = <$scheme>::keypair(&mut OsRng)?;
+            Ok(KeyPair {
+                public_key,
+                secret_key,
+            })
+        }
+
+        /// Sign `msg` under context `ctx` (empty for none) with a seed secret
+        /// key of this parameter set.
+        ///
+        /// Uses the hedged variant (the FIPS 204 default): fresh OS randomness
+        /// is mixed in, so signing the same message twice gives different
+        /// bytes. Both verify. This is the one you want unless a protocol
+        /// demands otherwise.
+        #[uniffi::export]
+        pub fn $sign(secret_key: Vec<u8>, msg: Vec<u8>, ctx: Vec<u8>) -> Result<Vec<u8>, PqError> {
+            let secret_key = Zeroizing::new(secret_key);
+            Ok(<$scheme>::sign(&mut OsRng, &secret_key, &msg, &ctx)?)
+        }
+
+        /// Sign `msg` **deterministically** — same (key, msg, ctx) always gives
+        /// the same bytes.
+        ///
+        /// Only for protocols that require reproducible signatures.
+        /// Deterministic lattice signing is the mode fault-injection attacks
+        /// target, which matters on a device an attacker can hold; prefer the
+        /// hedged function of the same parameter set.
+        #[uniffi::export]
+        pub fn $det(secret_key: Vec<u8>, msg: Vec<u8>, ctx: Vec<u8>) -> Result<Vec<u8>, PqError> {
+            let secret_key = Zeroizing::new(secret_key);
+            Ok(<$scheme>::sign_deterministic(&secret_key, &msg, &ctx)?)
+        }
+
+        /// Verify a signature of this parameter set. Returns `true` if
+        /// valid, `false` if the signature is well-formed but does not verify;
+        /// errors only on malformed input.
+        #[uniffi::export]
+        pub fn $verify(
+            public_key: Vec<u8>,
+            msg: Vec<u8>,
+            ctx: Vec<u8>,
+            signature: Vec<u8>,
+        ) -> Result<bool, PqError> {
+            match <$scheme>::verify(&public_key, &msg, &ctx, &signature) {
+                Ok(()) => Ok(true),
+                Err(CoreError::VerificationFailed) => Ok(false),
+                Err(e) => Err(e.into()),
+            }
+        }
+    };
 }
 
-/// Sign `msg` **deterministically** — same (key, msg, ctx) always gives the
-/// same bytes.
-///
-/// Only for protocols that require reproducible signatures. Deterministic
-/// lattice signing is the mode fault-injection attacks target, which matters
-/// on a device an attacker can hold; prefer [`mldsa65_sign`].
-#[uniffi::export]
-pub fn mldsa65_sign_deterministic(
-    secret_key: Vec<u8>,
-    msg: Vec<u8>,
-    ctx: Vec<u8>,
-) -> Result<Vec<u8>, PqError> {
-    let secret_key = Zeroizing::new(secret_key);
-    Ok(MlDsa65Scheme::sign_deterministic(&secret_key, &msg, &ctx)?)
+#[cfg(feature = "mldsa-44")]
+export_ml_dsa!(
+    MlDsa44Scheme,
+    mldsa44_keypair,
+    mldsa44_sign,
+    mldsa44_sign_deterministic,
+    mldsa44_verify
+);
+#[cfg(feature = "mldsa-65")]
+export_ml_dsa!(
+    MlDsa65Scheme,
+    mldsa65_keypair,
+    mldsa65_sign,
+    mldsa65_sign_deterministic,
+    mldsa65_verify
+);
+#[cfg(feature = "mldsa-87")]
+export_ml_dsa!(
+    MlDsa87Scheme,
+    mldsa87_keypair,
+    mldsa87_sign,
+    mldsa87_sign_deterministic,
+    mldsa87_verify
+);
+
+// ---- ML-KEM (FIPS 203) ----
+
+/// Export one ML-KEM parameter set as three flat functions. Same reasoning as
+/// [`export_ml_dsa`].
+macro_rules! export_ml_kem {
+    ($scheme:ty, $keypair:ident, $encaps:ident, $decaps:ident) => {
+        /// Generate a key pair for this parameter set using the OS CSPRNG.
+        #[uniffi::export]
+        pub fn $keypair() -> Result<KeyPair, PqError> {
+            let (public_key, secret_key) = <$scheme>::keypair(&mut OsRng)?;
+            Ok(KeyPair {
+                public_key,
+                secret_key,
+            })
+        }
+
+        /// Encapsulate a shared secret to a public key of this parameter set.
+        #[uniffi::export]
+        pub fn $encaps(public_key: Vec<u8>) -> Result<Encapsulation, PqError> {
+            let (ciphertext, shared_secret) = <$scheme>::encapsulate(&mut OsRng, &public_key)?;
+            Ok(Encapsulation {
+                ciphertext,
+                shared_secret,
+            })
+        }
+
+        /// Decapsulate a shared secret with a seed secret key of this
+        /// parameter set.
+        #[uniffi::export]
+        pub fn $decaps(secret_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, PqError> {
+            let secret_key = Zeroizing::new(secret_key);
+            Ok(<$scheme>::decapsulate(&secret_key, &ciphertext)?)
+        }
+    };
 }
 
-/// Verify an ML-DSA-65 signature. Returns `true` if valid, `false` if the
-/// signature is well-formed but does not verify; errors only on malformed input.
-#[uniffi::export]
-pub fn mldsa65_verify(
-    public_key: Vec<u8>,
-    msg: Vec<u8>,
-    ctx: Vec<u8>,
-    signature: Vec<u8>,
-) -> Result<bool, PqError> {
-    match MlDsa65Scheme::verify(&public_key, &msg, &ctx, &signature) {
-        Ok(()) => Ok(true),
-        Err(CoreError::VerificationFailed) => Ok(false),
-        Err(e) => Err(e.into()),
-    }
-}
+#[cfg(feature = "mlkem-512")]
+export_ml_kem!(
+    MlKem512Scheme,
+    mlkem512_keypair,
+    mlkem512_encapsulate,
+    mlkem512_decapsulate
+);
+#[cfg(feature = "mlkem-768")]
+export_ml_kem!(
+    MlKem768Scheme,
+    mlkem768_keypair,
+    mlkem768_encapsulate,
+    mlkem768_decapsulate
+);
+#[cfg(feature = "mlkem-1024")]
+export_ml_kem!(
+    MlKem1024Scheme,
+    mlkem1024_keypair,
+    mlkem1024_encapsulate,
+    mlkem1024_decapsulate
+);
 
-// ---- ML-KEM-768 (FIPS 203) ----
-
-/// Generate an ML-KEM-768 key pair using the OS CSPRNG.
-#[uniffi::export]
-pub fn mlkem768_keypair() -> Result<KeyPair, PqError> {
-    let (public_key, secret_key) = MlKem768Scheme::keypair(&mut OsRng)?;
-    Ok(KeyPair {
-        public_key,
-        secret_key,
-    })
-}
-
-/// Encapsulate a shared secret to an ML-KEM-768 public key.
-#[uniffi::export]
-pub fn mlkem768_encapsulate(public_key: Vec<u8>) -> Result<Encapsulation, PqError> {
-    let (ciphertext, shared_secret) = MlKem768Scheme::encapsulate(&mut OsRng, &public_key)?;
-    Ok(Encapsulation {
-        ciphertext,
-        shared_secret,
-    })
-}
-
-/// Decapsulate a shared secret with an ML-KEM-768 seed secret key.
-#[uniffi::export]
-pub fn mlkem768_decapsulate(secret_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, PqError> {
-    let secret_key = Zeroizing::new(secret_key);
-    Ok(MlKem768Scheme::decapsulate(&secret_key, &ciphertext)?)
-}
-
-#[cfg(test)]
+#[cfg(all(
+    test,
+    feature = "mldsa-44",
+    feature = "mldsa-65",
+    feature = "mldsa-87",
+    feature = "mlkem-512",
+    feature = "mlkem-768",
+    feature = "mlkem-1024"
+))]
 mod tests {
     use super::*;
 
@@ -320,6 +420,105 @@ mod tests {
 
         let dec = mlkem768_decapsulate(kp.secret_key, enc.ciphertext).unwrap();
         assert_eq!(dec, enc.shared_secret);
+    }
+
+    /// Every exported parameter set must work end to end, and must report the
+    /// lengths its documentation claims. The category-3 functions have deeper
+    /// coverage above; this is the breadth check that none of the other four
+    /// was wired to the wrong backend.
+    #[test]
+    fn every_exported_parameter_set_works_across_the_surface() {
+        // (keypair, sign, verify, expected pk len, expected sig len)
+        type SigSet = (
+            fn() -> Result<KeyPair, PqError>,
+            fn(Vec<u8>, Vec<u8>, Vec<u8>) -> Result<Vec<u8>, PqError>,
+            fn(Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) -> Result<bool, PqError>,
+            usize,
+            usize,
+        );
+        let sig_sets: [SigSet; 3] = [
+            (mldsa44_keypair, mldsa44_sign, mldsa44_verify, 1312, 2420),
+            (mldsa65_keypair, mldsa65_sign, mldsa65_verify, 1952, 3309),
+            (mldsa87_keypair, mldsa87_sign, mldsa87_verify, 2592, 4627),
+        ];
+        for (keypair, sign, verify, pk_len, sig_len) in sig_sets {
+            let kp = keypair().unwrap();
+            assert_eq!(kp.public_key.len(), pk_len);
+            assert_eq!(kp.secret_key.len(), 32, "every ML-DSA seed is 32 bytes");
+            let msg = b"every parameter set".to_vec();
+            let sig = sign(kp.secret_key.clone(), msg.clone(), vec![]).unwrap();
+            assert_eq!(sig.len(), sig_len);
+            assert!(verify(kp.public_key.clone(), msg, vec![], sig.clone()).unwrap());
+            assert!(
+                !verify(kp.public_key, b"other".to_vec(), vec![], sig).unwrap(),
+                "a different message must not verify"
+            );
+        }
+
+        type KemSet = (
+            fn() -> Result<KeyPair, PqError>,
+            fn(Vec<u8>) -> Result<Encapsulation, PqError>,
+            fn(Vec<u8>, Vec<u8>) -> Result<Vec<u8>, PqError>,
+            usize,
+            usize,
+        );
+        let kem_sets: [KemSet; 3] = [
+            (
+                mlkem512_keypair,
+                mlkem512_encapsulate,
+                mlkem512_decapsulate,
+                800,
+                768,
+            ),
+            (
+                mlkem768_keypair,
+                mlkem768_encapsulate,
+                mlkem768_decapsulate,
+                1184,
+                1088,
+            ),
+            (
+                mlkem1024_keypair,
+                mlkem1024_encapsulate,
+                mlkem1024_decapsulate,
+                1568,
+                1568,
+            ),
+        ];
+        for (keypair, encapsulate, decapsulate, pk_len, ct_len) in kem_sets {
+            let kp = keypair().unwrap();
+            assert_eq!(kp.public_key.len(), pk_len);
+            assert_eq!(kp.secret_key.len(), 64, "every ML-KEM seed is 64 bytes");
+            let enc = encapsulate(kp.public_key).unwrap();
+            assert_eq!(enc.ciphertext.len(), ct_len);
+            assert_eq!(enc.shared_secret.len(), 32, "shared secrets are 32 bytes");
+            let ss = decapsulate(kp.secret_key, enc.ciphertext).unwrap();
+            assert_eq!(ss, enc.shared_secret, "shared secrets disagree");
+        }
+    }
+
+    /// A key from one parameter set must not be accepted by another. The sets
+    /// differ in key length, so the mix-up surfaces as a typed length error
+    /// instead of a silent wrong-security-level operation.
+    #[test]
+    fn parameter_sets_do_not_accept_each_others_keys() {
+        let kp = mldsa65_keypair().unwrap();
+        let msg = b"cross set".to_vec();
+        let sig = mldsa65_sign(kp.secret_key, msg.clone(), vec![]).unwrap();
+        for res in [
+            mldsa44_verify(kp.public_key.clone(), msg.clone(), vec![], sig.clone()),
+            mldsa87_verify(kp.public_key, msg, vec![], sig),
+        ] {
+            assert!(matches!(res, Err(PqError::BadLength)));
+        }
+
+        let kem = mlkem768_keypair().unwrap();
+        for res in [
+            mlkem512_encapsulate(kem.public_key.clone()).map(|_| ()),
+            mlkem1024_encapsulate(kem.public_key).map(|_| ()),
+        ] {
+            assert!(matches!(res, Err(PqError::BadLength)));
+        }
     }
 
     #[test]

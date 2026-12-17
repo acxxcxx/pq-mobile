@@ -33,10 +33,16 @@ impl<T: CryptoRng + ?Sized> CryptoRng for &mut T {
     }
 }
 
-#[cfg(any(feature = "mldsa", feature = "mlkem"))]
+#[cfg(any(
+    any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"),
+    any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024")
+))]
 pub(crate) use adapter::FixedBufRng;
 
-#[cfg(any(feature = "mldsa", feature = "mlkem"))]
+#[cfg(any(
+    any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"),
+    any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024")
+))]
 mod adapter {
     use super::CryptoRng;
     use crate::error::Error;
