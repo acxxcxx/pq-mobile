@@ -274,15 +274,21 @@ jobs:
           brew install xcodegen
           cd apple/Sample
           xcodegen generate
-          xcodebuild archive \
+          # Plain `build`, not `archive`. Archiving needs signing metadata to
+          # assemble the .xcarchive and fails with "Archive Missing Bundle
+          # Identifier" when signing is off, and an archive buys nothing here:
+          # sideloading re-signs the app anyway, so the .app bundle is all the
+          # .ipa needs.
+          xcodebuild build \
             -project Sample.xcodeproj \
             -scheme Sample \
             -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/Sample.xcarchive \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          test -d build/dd/Build/Products/Release-iphoneos/Sample.app
           mkdir -p build/Payload
-          cp -R build/Sample.xcarchive/Products/Applications/Sample.app build/Payload/
+          cp -R build/dd/Build/Products/Release-iphoneos/Sample.app build/Payload/
           cd build && zip -qry pq-mobile-sample-unsigned.ipa Payload
 
       - uses: actions/upload-artifact@v4
