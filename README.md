@@ -13,7 +13,9 @@ sign and verify with NIST post-quantum schemes.
 > cross-compiles to Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Conformance
 > is checked by an in-tree KAT harness (LAMPS key-gen plus NIST ACVP key-gen and
 > ML-DSA signature-verification vectors) on top of the upstream crates' own KATs.
-> SLH-DSA, signature compression, iOS/Flutter bindings, and the full device
+> Swift bindings and an XCFramework for Apple platforms are built and tested on
+> an iOS Simulator; a physical-iPhone run is still outstanding.
+> SLH-DSA, signature compression, Flutter bindings, and the full device
 > benchmark matrix come later.
 
 > ⚠️ **Pre-release: do not use this to protect anything of value.** The wrapped
@@ -43,10 +45,24 @@ crates/
 android/
   pq-mobile/          # Android library (AAR): bindings + .so for 3 ABIs + JNA
   sample/             # minimal R8-minified app that self-checks the AAR
+apple/                # Swift bindings, XCFramework build, simulator tests,
+                      # and a sample app for running on a real iPhone
+Package.swift         # SwiftPM manifest (must sit at the repository root)
 ```
 
 Planned crates (see roadmap): `pq-mobile-compression`, `pq-mobile-schedule`,
-`pq-mobile-cache`, plus iOS / Flutter bindings.
+`pq-mobile-cache`, plus Flutter bindings.
+
+### Apple platforms
+
+The Swift surface is generated from the same UniFFI definitions as the Kotlin
+one and linked through an XCFramework built from the Rust static library. CI
+builds the three Apple targets and runs the boundary tests — including the
+ACVP signature-verification vectors — **on an iOS Simulator**. It has **not**
+yet been run on a physical iPhone, and keys live in app memory rather than the
+Secure Enclave. CI also publishes an unsigned `.ipa` of the sample app, which
+can be re-signed with a free Apple ID and sideloaded to take measurements on
+real hardware. See [`apple/README.md`](apple/README.md).
 
 ## Build & test
 

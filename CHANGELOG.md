@@ -6,6 +6,30 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Apple platform support.** Generated Swift bindings (tracked, with a CI
+  drift check like the Kotlin ones), an XCFramework assembled from the Rust
+  `staticlib` for `aarch64-apple-ios` plus the fused simulator slices, and a
+  root `Package.swift` for SwiftPM.
+- `apple/Tests/PqMobileTests`: the boundary tests for this platform, mirroring
+  the Android `JniBoundaryTest` case for case, including replaying the NIST
+  ACVP signature-verification vectors through the Swift bindings. They run on
+  an **iOS Simulator** in CI.
+- `apple/Sample`: an iOS app that self-checks, replays the ACVP vectors on
+  device and times every export, reporting `ProcessInfo.thermalState` and Low
+  Power Mode so throttled and cool runs cannot be confused. CI publishes it as
+  an **unsigned `.ipa`**, so it can be re-signed with a free Apple ID and
+  sideloaded without a paid Apple Developer membership.
+- `pq-mobile-ffi` now also builds as a `staticlib`, which is what the
+  XCFramework links. The Android `cdylib` is unchanged.
+
+### Notes
+- Apple support is **simulator-verified only**. Nothing here has run on a
+  physical iPhone yet, and keys are in app memory, not the Secure Enclave.
+- `Package.swift` resolves only after `apple/scripts/build-xcframework.sh` has
+  produced the binary target, because that framework is a build output and is
+  not committed — the same rule the Android `.so` files follow.
+
 ## [0.1.0] - 2026-12-15
 
 First pre-release. Not audited; see `SECURITY.md` before using it.

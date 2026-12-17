@@ -14,7 +14,8 @@ pq-mobile is a small, chain-agnostic library that packages NIST post-quantum
 signatures and KEM for mobile applications. The cryptography is **not**
 home-grown: the core wraps the vetted RustCrypto implementations behind a single
 `no_std` API, adds conformance tests against NIST vectors, and exposes the result
-to mobile platforms over a UniFFI boundary (Kotlin today; Swift/Flutter planned).
+to mobile platforms over a UniFFI boundary (Kotlin and Swift today; Flutter
+planned).
 
 The library implements **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203),
 passes key-generation and signature-verification known-answer tests, and
@@ -232,7 +233,16 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
   backends zeroize their expanded keys on drop, but keys are handed to callers
   as plain `Vec<u8>`, and every copy a platform binding makes (a Kotlin
   `ByteArray`, for instance) is outside our reach. See `SECURITY.md`.
-- No iOS build yet (needs macOS tooling).
+- **Apple platforms are simulator-verified only.** Swift bindings, an
+  XCFramework built from the Rust `staticlib`, and a boundary test suite
+  mirroring the Android one case for case (including the ACVP sigVer vectors)
+  run in CI on an **x86_64** iOS Simulator — GitHub cannot currently allocate
+  arm64 macOS runners for this repository, so the `aarch64-apple-ios` slice an
+  iPhone would execute is compiled but never run. Nothing has run on a
+  physical iPhone, so
+  there are no Apple device timings in §5, and keys live in app memory rather
+  than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
+  so a real-device run needs a phone and a free Apple ID, not a Mac.
 - The benchmark is single-thread micro-timing, not a battery / thermal /
   multi-device matrix.
 - Only the category-3 parameter sets are exposed (ML-DSA-65, ML-KEM-768).
@@ -259,7 +269,8 @@ will be updated to reflect the outcome.
 
 Phase 1 — ML-DSA-65 + ML-KEM-768 core, KAT harness, Android FFI, real-device
 numbers — is **done**. Next: SLH-DSA; signature compression (half-aggregation,
-Merkle Tree Ladder Mode); battery/thermal-aware scheduling; iOS and Flutter
+Merkle Tree Ladder Mode); battery/thermal-aware scheduling; an Apple
+device run and Flutter
 bindings; sample applications; a multi-device benchmark matrix.
 
 ## 8. License

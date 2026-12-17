@@ -1,0 +1,57 @@
+# XcodeGen project for the iOS sample app. The project itself is a build
+# output and is not committed, for the same reason the Android sample's
+# generated files are not: `xcodegen generate` rebuilds it from this file.
+#
+# The app exists to run the library on a real iPhone. Without a Mac the only
+# route onto a device is sideloading an unsigned .ipa built by CI, so the app
+# prints its results on screen and can export them — there is no Xcode console
+# to read.
+name: Sample
+options:
+  bundleIdPrefix: io.github.armaxlab.pqmobile
+  # The library itself supports iOS 13 (see Package.swift); this sample uses
+  # SwiftUI APIs introduced in 15 (textSelection, bottom-bar toolbar items).
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+targets:
+  Sample:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      # The UniFFI-generated Swift surface, compiled straight into the app so
+      # the sample does not depend on SwiftPM resolving a binary target that
+      # only exists after the XCFramework is built.
+      - path: ../../crates/pq-mobile-ffi/bindings/apple/pq_mobile_ffi.swift
+      - path: Resources
+        type: folder
+        optional: true
+    dependencies:
+      # A static-library XCFramework is linked, never embedded: embedding is
+      # for dynamic frameworks and would make the app fail to launch.
+      - framework: ../Frameworks/pq_mobile_ffiFFI.xcframework
+        embed: false
+        link: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.armaxlab.pqmobile.sample
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        # iPhone only. Including iPad would require supporting every
+        # interface orientation, which Xcode warns about, and this app exists
+        # to be run on a phone.
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: pq-mobile
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: >-
+          UIInterfaceOrientationPortrait
+          UIInterfaceOrientationLandscapeLeft
+          UIInterfaceOrientationLandscapeRight
+        # Deliberately NOT declaring ITSAppUsesNonExemptEncryption here. This
+        # app does use non-exempt encryption, and a false declaration to get a
+        # faster TestFlight upload would be exactly the kind of untrue claim
+        # this project does not make. Answer it at upload time instead.

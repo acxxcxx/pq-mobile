@@ -64,6 +64,20 @@ jobs:
             crates/pq-mobile-ffi/bindings/android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt \
             "$tmp_dir/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt"
 
+      # Same contract as the Kotlin check above: the committed Swift surface
+      # must match what the current FFI definitions generate. Generating Swift
+      # needs no macOS, only the host library, so it belongs on this runner.
+      - name: Swift bindings up to date
+        run: |
+          cargo build -p pq-mobile-ffi
+          tmp_dir=$(mktemp -d)
+          cargo run -p pq-mobile-ffi --features cli --bin uniffi-bindgen -- \
+            generate --no-format --library target/debug/libpq_mobile_ffi.so \
+            --language swift --out-dir "$tmp_dir"
+          for f in pq_mobile_ffi.swift pq_mobile_ffiFFI.h pq_mobile_ffiFFI.modulemap; do
+            diff -u "crates/pq-mobile-ffi/bindings/apple/$f" "$tmp_dir/$f"
+          done
+
       - name: Documentation builds without warnings
         run: cargo doc --no-deps --workspace --features mldsa,mlkem
 
@@ -192,3 +206,105 @@ jobs:
         with:
           name: android-test-reports
           path: android/pq-mobile/build/reports/androidTests/
+
+  ios:
+    name: iOS XCFramework, Swift tests on a simulator
+    # An Intel macOS runner, deliberately, not `macos-latest`.
+    #
+    # `macos-latest` maps to the arm64 (M1) image, and GitHub currently answers
+    # jobs targeting it on this repository with "The job was not acquired by
+    # Runner of type hosted even after multiple attempts" plus "Due to capacity
+    # constraints, jobs targeting macOS arm64 runners may experience longer
+    # queue times". Such a job is dropped from the queue after exactly 15
+    # minutes with no steps and no log, which marks the whole run failed.
+    # `timeout-minutes` cannot help: the drop happens before the job starts.
+    #
+    # Intel capacity is separate, and the Intel image is also a standard runner
+    # (free and unlimited on public repositories) with more CPU and RAM. The
+    # cost is that only the x86_64 simulator can be *run* here; the arm64
+    # device slice is still cross-compiled, and only a physical iPhone
+    # exercises it.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+
+      # Builds the three Apple static libraries, fuses the simulator slices and
+      # assembles the XCFramework. Like the Android .so files, it is a build
+      # output and is never committed; this step is what keeps the "runs on
+      # Apple platforms" claim honest.
+      - name: Build the XCFramework
+        run: sh apple/scripts/build-xcframework.sh
+
+      # The KAT vectors live in exactly one place in this repository; SwiftPM
+      # cannot reference resources outside a target, so they are copied in.
+      - name: Stage the KAT vectors
+        run: sh apple/scripts/stage-test-vectors.sh
+
+      # The only tests on this platform that cross the FFI boundary: generated
+      # Swift bindings calling the static library through the XCFramework.
+      # Mirrors android's connectedDebugAndroidTest, case for case.
+      - name: Swift boundary tests on an iOS simulator
+        run: |
+          # Pick whatever iPhone simulator the image actually ships rather than
+          # hard-coding a model that a future runner image may drop.
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[][] | select(.isAvailable) | select(.name | startswith("iPhone"))] | last | .udid')
+          test -n "$udid" && test "$udid" != null || { echo "no iPhone simulator available"; exit 1; }
+          echo "using simulator $udid"
+          # CODE_SIGNING_ALLOWED=NO is required, not cosmetic: the test
+          # target has resources, so SwiftPM produces a resource bundle that
+          # codesign rejects with "bundle format unrecognized, invalid, or
+          # unsuitable". A simulator does not enforce signatures anyway.
+          xcodebuild test \
+            -scheme PqMobile \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -resultBundlePath ios-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      # An unsigned .ipa so the library can be exercised on a real iPhone
+      # without a Mac: the artifact is re-signed on the developer's machine
+      # with a free Apple ID and sideloaded over USB. Until that has actually
+      # been run on hardware, the docs must keep saying "simulator only".
+      - name: Build the sample app as an unsigned .ipa
+        run: |
+          brew install xcodegen
+          cd apple/Sample
+          xcodegen generate
+          # Plain `build`, not `archive`. Archiving needs signing metadata to
+          # assemble the .xcarchive and fails with "Archive Missing Bundle
+          # Identifier" when signing is off, and an archive buys nothing here:
+          # sideloading re-signs the app anyway, so the .app bundle is all the
+          # .ipa needs.
+          xcodebuild build \
+            -project Sample.xcodeproj \
+            -scheme Sample \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          test -d build/dd/Build/Products/Release-iphoneos/Sample.app
+          mkdir -p build/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/Sample.app build/Payload/
+          cd build && zip -qry pq-mobile-sample-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-xcframework
+          path: apple/Frameworks/pq_mobile_ffiFFI.xcframework
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-sample-unsigned-ipa
+          path: apple/Sample/build/pq-mobile-sample-unsigned.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-test-results
+          path: ios-tests.xcresult

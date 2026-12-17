@@ -10,7 +10,8 @@ authors.workspace = true
 publish = false
 
 [lib]
-crate-type = ["cdylib", "lib"]
+# `staticlib` is what the Apple XCFramework links; Android uses `cdylib`.
+crate-type = ["cdylib", "staticlib", "lib"]
 name = "pq_mobile_ffi"
 
 [[bin]]
