@@ -53,6 +53,21 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `pq-mobile-ffi` now also builds as a `staticlib`, which is what the
   XCFramework links. The Android `cdylib` is unchanged.
 
+- **A release workflow** (`.github/workflows/release.yml`). Pushing a `v*` tag
+  now builds the published artifacts itself, after checking that the tag, the
+  three `crates/*/Cargo.toml` versions and `android/gradle.properties` all agree
+  and that the format, lint and known-answer gates pass **on the tagged tree**,
+  which a tag pointing at an untested commit would otherwise skip. Neither
+  mobile artifact is packaged before the tests that cross its own FFI boundary
+  have run against it: the instrumented JNI tests on an emulator for the AAR,
+  the Swift tests on a simulator for the XCFramework. It attaches
+  the AAR, the Maven layout, the Apple XCFramework, the unsigned sample `.ipa`,
+  `SHA256SUMS` and a build-provenance attestation, takes its notes from the
+  changelog section for that version, and marks the release a pre-release while
+  `SECURITY.md` still lists open de-escalation rows. `workflow_dispatch` runs
+  everything except the publishing step, so the workflow can be exercised
+  without cutting a release. `v0.1.0` was assembled by hand.
+
 ### Changed
 - `docs/REPORT.md` §5.4 now records the **measured** binary cost of each
   parameter set combination, against a baseline rebuilt from the previous
