@@ -1,0 +1,360 @@
+# Cuts a release from a `v*` tag: the same build recipes CI uses, run once
+# more on the tagged tree, with the resulting artifacts attached to a GitHub
+# release.
+#
+# Two things this workflow exists to prevent, both of which happened by hand
+# for v0.1.0:
+#
+#   * a release whose assets carry a version string that no file in the tree
+#     agrees with (the tag, three Cargo.toml files and android/gradle.properties
+#     must all say the same thing, and `version` is the first job);
+#   * a binary that was never tested, because a tag can point at any commit,
+#     including one that never went through CI. Nothing is built until the
+#     format, lint and known-answer gates pass on the tagged tree itself.
+#
+# `workflow_dispatch` runs everything except the release step, so the workflow
+# can be exercised on a branch before a tag is ever pushed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+permissions:
+  contents: read
+
+# A release is never worth cancelling half way; a second tag waits for the
+# first to finish rather than replacing it.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version agreement
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag, Cargo.toml and gradle.properties must agree
+        id: check
+        run: |
+          set -eu
+          gradle_version=$(sed -n 's/^pqmobile\.version=//p' android/gradle.properties)
+
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version=${GITHUB_REF_NAME#v}
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            case "$version" in
+              [0-9]*.[0-9]*.[0-9]*) ;;
+              *) echo "tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH" >&2; exit 1 ;;
+            esac
+          else
+            # A dispatch run has no tag to compare against; it checks that the
+            # files agree with each other and builds, but publishes nothing.
+            version=$gradle_version
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version: $version"
+
+          status=0
+          for manifest in crates/pq-mobile-core/Cargo.toml \
+                          crates/pq-mobile-bench/Cargo.toml \
+                          crates/pq-mobile-ffi/Cargo.toml; do
+            found=$(sed -n '0,/^version = /s/^version = "\(.*\)"/\1/p' "$manifest")
+            if [ "$found" != "$version" ]; then
+              echo "::error file=$manifest::version is $found, expected $version"
+              status=1
+            fi
+          done
+          if [ "$gradle_version" != "$version" ]; then
+            echo "::error file=android/gradle.properties::pqmobile.version is $gradle_version, expected $version"
+            status=1
+          fi
+          exit $status
+
+      # Release notes come from the changelog rather than from the tag message,
+      # so what the repository says about a version and what the release page
+      # says about it cannot drift apart.
+      - name: Extract the changelog section
+        if: steps.check.outputs.release == 'true'
+        run: |
+          set -eu
+          version='${{ steps.check.outputs.version }}'
+          awk -v v="$version" '
+            $0 == "## [" v "]" || index($0, "## [" v "] ") == 1 { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md > notes-body.md
+          if [ ! -s notes-body.md ]; then
+            echo "::error file=CHANGELOG.md::no '## [$version]' section; move the [Unreleased] entries under it before tagging"
+            exit 1
+          fi
+          # The warning is part of every release while SECURITY.md still lists
+          # open de-escalation rows, not something a reader has to go looking
+          # for in the repository.
+          {
+            echo "> **Pre-release, unaudited.** This code has never been"
+            echo "> independently audited and its constant-time behaviour is only"
+            echo "> partly validated. See [SECURITY.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/SECURITY.md)"
+            echo "> for what is and is not established."
+            echo
+            cat notes-body.md
+          } > release-notes.md
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.release == 'true'
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  # The gate. A tag can point at any commit, so the checks run here on the
+  # tagged tree instead of being assumed from a CI run on main. This is the
+  # subset that would make a published binary wrong: formatting and lint
+  # because a warning is a defect in this project, and the known-answer tests
+  # because they are what ties the output to FIPS 203 and 204. CI covers the
+  # wider matrix (no-std, MSRV, trimmed feature sets) on every push.
+  verify:
+    name: Gate the tagged tree
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --features mldsa,mlkem -- -D warnings
+      - name: Tests (schemes + known-answer tests)
+        run: cargo test --workspace --features mldsa,mlkem
+      - name: Tests (core, no features)
+        run: cargo test -p pq-mobile-core --no-default-features
+
+  android:
+    name: Android AAR and Maven layout
+    needs: [version, verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      # Same reason as in CI: the build pins NDK r26b, AGP resolves its path
+      # for the cargo-ndk task but does not download it.
+      - name: Install NDK r26b
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" > /dev/null
+
+      # Lint runs here too, not only in CI: a release build is a different
+      # variant from the one CI's pull-request runs gate.
+      - name: Build the AAR and publish it into build/repo
+        working-directory: android
+        run: >-
+          ./gradlew --console=plain
+          :pq-mobile:assembleRelease :pq-mobile:lintRelease
+          :pq-mobile:publishReleasePublicationToBuildRepository
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The counterpart of the Swift boundary tests in the apple job, and the
+      # only tests that exercise the `.so` this job is about to publish: the
+      # generated bindings, JNA, and the native library loaded out of an APK.
+      # Shipping an AAR whose native code has run nowhere but a desktop
+      # `cargo test` is exactly what this gate exists to prevent.
+      - name: Instrumented JNI tests
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          working-directory: android
+          script: ./gradlew --console=plain :pq-mobile:connectedDebugAndroidTest
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-reports-release
+          path: android/pq-mobile/build/reports/androidTests/
+
+      - name: Package the release assets
+        run: |
+          set -eu
+          version='${{ needs.version.outputs.version }}'
+          repo="android/pq-mobile/build/repo"
+          aar="$repo/io/github/armaxlab/pq-mobile-android/$version/pq-mobile-android-$version.aar"
+          test -f "$aar" || { echo "no AAR at $aar"; ls -R "$repo"; exit 1; }
+          mkdir -p dist
+          cp "$aar" "dist/pq-mobile-android-$version.aar"
+          # The Maven layout, so a consumer can add the release as a local
+          # repository instead of unpacking a bare AAR with no POM.
+          (cd "$repo" && zip -qry "$GITHUB_WORKSPACE/dist/pq-mobile-android-$version-maven.zip" .)
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-android
+          path: dist/
+          if-no-files-found: error
+
+  apple:
+    name: Apple XCFramework and unsigned sample
+    needs: [version, verify]
+    # Intel, for the reason CI's ios job documents at length: jobs targeting
+    # macOS arm64 runners on this repository are dropped from the queue.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the XCFramework
+        run: sh apple/scripts/build-xcframework.sh
+
+      - name: Stage the KAT vectors
+        run: sh apple/scripts/stage-test-vectors.sh
+
+      # The Swift boundary tests again, on the tagged tree: they are the only
+      # tests in this repository that call the Apple static library through
+      # the XCFramework being shipped.
+      - name: Swift boundary tests on an iOS simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[][] | select(.isAvailable) | select(.name | startswith("iPhone"))] | last | .udid')
+          test -n "$udid" && test "$udid" != null || { echo "no iPhone simulator available"; exit 1; }
+          echo "using simulator $udid"
+          xcodebuild test \
+            -scheme PqMobile \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -resultBundlePath ios-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Unsigned on purpose: this repository holds no Apple signing identity,
+      # and sideloading re-signs the app anyway. It is the only way to run the
+      # arm64 device slice, which no simulator exercises.
+      - name: Build the sample app as an unsigned .ipa
+        run: |
+          brew install xcodegen
+          cd apple/Sample
+          xcodegen generate
+          xcodebuild build \
+            -project Sample.xcodeproj \
+            -scheme Sample \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          test -d build/dd/Build/Products/Release-iphoneos/Sample.app
+          mkdir -p build/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/Sample.app build/Payload/
+          cd build && zip -qry pq-mobile-sample-unsigned.ipa Payload
+
+      - name: Package the release assets
+        run: |
+          set -eu
+          version='${{ needs.version.outputs.version }}'
+          mkdir -p dist
+          (cd apple/Frameworks && zip -qry \
+            "$GITHUB_WORKSPACE/dist/pq-mobile-apple-$version-xcframework.zip" \
+            pq_mobile_ffiFFI.xcframework)
+          cp apple/Sample/build/pq-mobile-sample-unsigned.ipa \
+            "dist/pq-mobile-sample-$version-unsigned.ipa"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-apple
+          path: dist/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-test-results-release
+          path: ios-tests.xcresult
+
+  publish:
+    name: Publish the release
+    needs: [version, verify, android, apple]
+    if: needs.version.outputs.release == 'true' && github.repository == 'armaxlab/pq-mobile'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the release and upload its assets
+      id-token: write      # sign the build provenance attestation
+      attestations: write  # record it
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -eu
+          ls -l
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      # Lets a consumer verify that an asset came from this workflow on this
+      # commit, which a checksum file in the same release cannot establish.
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/pq-mobile-android-*.aar
+            dist/pq-mobile-android-*-maven.zip
+            dist/pq-mobile-apple-*-xcframework.zip
+            dist/pq-mobile-sample-*-unsigned.ipa
+
+      # Marked a pre-release deliberately, and not from an input: SECURITY.md
+      # still lists open de-escalation rows, and until they close, no version
+      # of this library should appear as the repository's latest release.
+      # Dropping `--prerelease` is a deliberate edit to this file, made with
+      # that table.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create '${{ github.ref_name }}' \
+            --repo '${{ github.repository }}' \
+            --title 'pq-mobile ${{ needs.version.outputs.version }}' \
+            --notes-file release-notes.md \
+            --prerelease \
+            --verify-tag \
+            dist/*
