@@ -62,13 +62,17 @@ without an upstream change, and the compiler may spill registers or copy
 values in ways `zeroize` cannot reach. `SECURITY.md` now says "best effort"
 instead of implying every copy is wiped.
 
-**R2. Decapsulation timing.** See [`CONSTANT_TIME.md`](CONSTANT_TIME.md): a
-10–60 ns variation that follows the ciphertext, on a 155–250 µs operation.
-Implicit rejection and encapsulation are clean. The root cause (public `u`
-processing versus the product with the secret `s`) cannot be separated through
-the public API. Next step: instrument `ml-kem`'s decryption path, and if a
-secret dependence is found, report it to RustCrypto through their security
-policy.
+**R2. Decapsulation timing — withdrawn as a finding, reopened as a method
+problem.** See [`CONSTANT_TIME.md`](CONSTANT_TIME.md). The 10–60 ns variation
+recorded on 2026-12-15 did not reproduce on 2026-12-18: null tests stay clean
+and the positive control fires, but comparisons built from a fixed, repeated
+input cross the threshold in one session and not the next on byte-identical
+inputs. Implicit rejection and encapsulation remain clean. Decapsulation is
+undecided in both directions, and the ambiguity that would have blocked
+attribution anyway still stands: public `u` processing cannot be separated
+from the product with the secret `s` through the public API. Next step is no
+longer an upstream report but a measurement that reproduces — an isolated
+board, or a method that does not build a class from one repeated input.
 
 **R3. Secret outputs as byte arrays.** Keys and shared secrets cross the FFI
 as `Vec<u8>` and become Kotlin `ByteArray`s that the library cannot wipe. The

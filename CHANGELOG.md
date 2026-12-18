@@ -34,10 +34,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `mlkem` stay as umbrellas meaning every set of their scheme, so an
   existing `--features mldsa,mlkem` build is unchanged.
 
-### Changed
-- `docs/REPORT.md` §5.4 now records the **measured** binary cost of each
-  parameter set combination, against a baseline rebuilt from the previous
-  commit on the same machine with the same toolchain.
+- `docs/results/ct-redmi-note-11-2026-12-18.txt`: raw output of two further
+  constant-time sessions, including the diagnostics that the first session did
+  not run.
 - **Apple platform support.** Generated Swift bindings (tracked, with a CI
   drift check like the Kotlin ones), an XCFramework assembled from the Rust
   `staticlib` for `aarch64-apple-ios` plus the fused simulator slices, and a
@@ -55,6 +54,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   XCFramework links. The Android `cdylib` is unchanged.
 
 ### Changed
+- `docs/REPORT.md` §5.4 now records the **measured** binary cost of each
+  parameter set combination, against a baseline rebuilt from the previous
+  commit on the same machine with the same toolchain.
+- **The ML-KEM decapsulation timing result is withdrawn.** Two sessions on
+  2026-12-18 show that the apparent ciphertext-dependent difference does not
+  reproduce: the null tests stay clean and the positive control fires, but
+  every comparison built from a fixed, repeated input crosses the threshold in
+  one session and not the next, with byte-identical inputs. `SECURITY.md`,
+  `README.md`, `docs/REPORT.md` and `docs/CONSTANT_TIME.md` now say that
+  decapsulation is undecided rather than suspect, and the claim that the
+  effect's sign differs between core types is withdrawn. Measured against
+  `ml-kem` 0.3.7 and 0.3.8; neither is implicated.
 - `SECURITY.md` gains an **External review** section. The audit status is
   unchanged and still stated plainly; what is new is that the project says it
   is independent and unfunded, that no commercial audit is planned, and on what
