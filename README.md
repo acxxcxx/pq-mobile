@@ -185,7 +185,8 @@ not only for exceptions. `android/sample` is a complete minimal consumer.
 
 - Constant-time over secret material, checked with the `pq-mobile-ct` dudect
   harness on real ARM cores ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md));
-  one ML-KEM decapsulation result is still open.
+  ML-KEM decapsulation is undecided, because the measurement itself does not
+  reproduce across sessions.
 - **Signing mode is never implicit.** `SigScheme::sign` is the hedged variant
   where the standard defines one (FIPS 204's own default), because
   deterministic lattice signing is what fault-injection attacks target and a

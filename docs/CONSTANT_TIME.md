@@ -2,11 +2,13 @@
 
 > **Summary.** On a Snapdragon 680 phone, on both of its core types, ML-KEM-768
 > implicit rejection and encapsulation show no secret-dependent timing.
-> Decapsulation shows a small (10–60 ns, ≤ 0.04 %) **ciphertext-dependent**
-> timing variation whose root cause is **not yet identified**. ML-DSA-65
-> signing is variable-time by design (rejection sampling). This is statistical
-> evidence from one device, not a proof of constant-time behaviour, and it does
-> not cover cache or power side channels.
+> Decapsulation produced a small (10–60 ns, ≤ 0.04 %) apparently
+> **ciphertext-dependent** difference — but across three sessions that result
+> **does not reproduce**, and the evidence now points at the measurement rather
+> than at the implementation. See [Reproducibility](#reproducibility-18-december-2026).
+> ML-DSA-65 signing is variable-time by design (rejection sampling). None of
+> this proves constant-time behaviour: it is statistical evidence from one
+> device, wall-clock only, and it does not cover cache or power side channels.
 
 ## Method
 
@@ -75,6 +77,62 @@ An earlier run on the big core gave 33.79 for decaps fixed-vs-random, 7.35 for
 encaps fixed-vs-random, and 1.26 / 3.02 / 2.96 / 9.57 for the decaps null and
 fixed-vs-fixed tests: same picture.
 
+## Reproducibility (18 December 2026)
+
+The table above is one session. Two more were run on 2026-12-18, three days
+later, on the same phone with the thermal zone reading 37.0 °C at the start
+and end of both. Two binaries were built from the same tree and differ only in
+the `ml-kem` version (0.3.7, the version measured on 2026-12-15, and 0.3.8).
+Raw output: [`results/ct-redmi-note-11-2026-12-18.txt`](results/ct-redmi-note-11-2026-12-18.txt).
+
+**The controls pass throughout.** Random-vs-random null tests were clean in
+all six runs that included one (`|t|` = 1.49, 1.79, 1.72, 1.57, 3.08, 2.02),
+as were both encapsulation nulls (1.35, 0.79). The positive control was
+detected in every run (`|t|` between 1630 and 5312). The harness is neither
+blind nor trigger-happy on this platform.
+
+**`decaps fixed-vs-random-ct` does not reproduce.** Same binary, same core:
+
+| | 12-15 | 12-18 s1 | 12-18 s2 |
+|---|---:|---:|---:|
+| 0.3.7, Cortex-A73 | 42.04 | 1.58 | 10.45 |
+| 0.3.8, Cortex-A73 | — | 55.45 | 36.71 |
+| 0.3.7, A53 class | 12.84 | 20.00 | 26.90 |
+| 0.3.8, A53 class | — | 30.69 | 10.93 |
+
+**The decisive test.** `diag-fixfix` compares two fixed, repeated ciphertexts
+built from fixed seeds, so the inputs are byte-identical between sessions. On
+the Cortex-A73:
+
+| pair | 0.3.7 s1 | 0.3.7 s2 | 0.3.8 s1 | 0.3.8 s2 |
+|---|---:|---:|---:|---:|
+| 1 | **28.66** | 2.59 | 6.40 | 1.92 |
+| 2 | 1.93 | **19.15** | 2.75 | 6.04 |
+| 3 | **12.85** | 5.25 | 2.61 | 1.08 |
+
+Which pair crosses the threshold moves between sessions. If the time were a
+function of the ciphertext value, the same pair would cross it every time.
+
+**Reading.** Every comparison built from a *fixed, repeated* input gives a
+`|t|` that varies between sessions; random-vs-random, where both classes have
+the same structure, is the only comparison that is consistently clean. That is
+the signature of a measurement artefact rather than of data-dependent timing:
+a class fed one input over and over occupies cache and predictor state unlike
+its comparison class, and how much that is worth depends on conditions this
+harness does not control. `fixed-vs-fixed` does not control for it either —
+alternating two fixed inputs still produces a state history unlike a random
+class. The same pattern was already suspected for encapsulation below; it
+applies to decapsulation too.
+
+**This is not a finding about `ml-kem`.** Both versions behave the same way,
+and the differences between them are no larger than the differences between
+sessions of one version. 0.3.8 is faster on both cores (149.6 vs 156.0 µs big,
+216.9 vs 252.3 µs little), which is the only clean result of the comparison.
+
+What this does **not** show is that decapsulation is constant-time. It shows
+that whole-operation dudect on a non-isolated phone core did not produce a
+reproducible verdict here, in either direction.
+
 ## Reading
 
 **Implicit rejection is clean.** Whether decapsulation accepts or rejects a
@@ -88,18 +146,25 @@ fixed-vs-fixed pairs and both null tests are clean. That pattern fits a small
 benefit from repeating one exact input rather than a dependence on the value
 of `m`. It is recorded as borderline, not as clean.
 
-**Decapsulation time depends slightly on the ciphertext.** The effect is
-10–60 ns on a 155 µs (big) or 250 µs (little) operation, and its sign differs
-between the cores. The two classes differ in the public ciphertext *and* in the
-secret `m` it carries, so the test cannot say which one the time follows.
-Encapsulation, which runs the same re-encryption on `m`, is clean, which points
-away from `m` and towards the processing of `u` and `v` (decompression, the NTT
-of `u`, and the product with the secret `s`). The public API cannot separate
-the public `u` from the secret `s` in that product. **Until that is done with
-instrumentation inside `ml-kem`, decapsulation is not claimed to be
-constant-time.** Note that the upstream source does no division on secret data
-(`compress` multiplies by a precomputed constant), which rules out the
-KyberSlash pattern specifically.
+**Decapsulation looked ciphertext-dependent, and then did not reproduce.** The
+effect was 10–60 ns on a 137–252 µs operation. Two further sessions on
+2026-12-18 showed that neither the magnitude nor the affected test is stable,
+so the reading below is superseded by
+[Reproducibility](#reproducibility-18-december-2026). **Decapsulation is still
+not claimed to be constant-time** — nothing here establishes that it is; what
+changed is that nothing here establishes that it is not, either.
+
+Two statements from the 2026-12-15 session are **withdrawn**: that the sign of
+the effect differs between the cores (on 2026-12-18 every effect on the main
+test was negative on both cores), and that the magnitude is a property of the
+implementation.
+
+What still holds: the two classes differ in the public ciphertext *and* in the
+secret `m` it decrypts to, so a whole-operation test through the public API
+could not attribute the time to either even if it were stable. Encapsulation,
+which runs the same re-encryption on `m`, is clean. And the upstream source
+does no division on secret data (`compress` multiplies by a precomputed
+constant), which rules out the KyberSlash pattern specifically.
 
 **ML-DSA signing is variable-time by design.** The rejection-sampling loop runs
 a (key, message)-dependent number of times. FIPS 204 and the Dilithium design

@@ -21,10 +21,11 @@ expected to have are **not** established here:
   See [External review](#external-review) for how this project handles that.
 - **Constant-time behaviour is only partly verified.** `dudect`-style tests on
   one phone (Snapdragon 680, both core types) find no secret-dependent timing in
-  ML-KEM implicit rejection or encapsulation, but ML-KEM decapsulation shows a
-  10–60 ns ciphertext-dependent variation whose cause is not yet identified,
-  and ML-DSA signing is variable-time by design (rejection sampling). Wall-clock
-  timing only: cache and power side channels are untested. See
+  ML-KEM implicit rejection or encapsulation, and ML-DSA signing is
+  variable-time by design (rejection sampling). A decapsulation difference that
+  looked ciphertext-dependent did not reproduce across three sessions, so no
+  verdict on decapsulation is claimed in either direction. Wall-clock timing
+  only: cache and power side channels are untested. See
   [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
 
 [`ml-dsa`]: https://crates.io/crates/ml-dsa
@@ -77,7 +78,7 @@ things stand between here and there, and none of them needs money:
 |---|---|
 | No Apple ARM64 code has ever been executed | the sample app runs on a physical iPhone and the figures are published |
 | `armeabi-v7a` has never run on hardware | it runs on a 32-bit device, or the target is declared unsupported |
-| The 10–60 ns decapsulation timing variation is unexplained | its cause is identified, or it is shown to be a measurement artefact |
+| Whole-operation `dudect` gives no reproducible verdict on decapsulation | a method that does reproduce on a phone core, or on an isolated board, decides it |
 | Conformance covers only key generation and signature verification | message-level ACVP sigGen and encapDecap vectors are replayed through deterministic signing |
 | The API can still change | the API is frozen for 1.0 and the crates are published |
 

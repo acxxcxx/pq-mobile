@@ -285,11 +285,16 @@ under which each is considered closed.
 - **Constant-time behaviour is only partly validated.** A `dudect` harness
   (`pq-mobile-ct`, with a positive control and null tests) ran on both core
   types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
-  show no secret-dependent timing; decapsulation shows a 10–60 ns
-  ciphertext-dependent variation not yet attributed to public or secret data;
-  ML-DSA signing is variable-time by design. Details and raw output in
-  `docs/CONSTANT_TIME.md`. Whether whole-operation dudect is enough on ARM
-  remains open (Q5).
+  show no secret-dependent timing, and ML-DSA signing is variable-time by
+  design. A decapsulation difference that looked ciphertext-dependent on
+  2026-12-15 did not survive two further sessions on 2026-12-18: the null
+  tests stay clean while every comparison built from a fixed, repeated input
+  moves across the threshold between sessions, which points at the
+  measurement rather than the implementation. Decapsulation is therefore
+  still not claimed to be constant-time, and the harness has not shown that
+  it is not. Details and raw output in `docs/CONSTANT_TIME.md`. Whether
+  whole-operation dudect can decide this on a non-isolated phone core is now
+  the open question (Q5).
 - **The FFI boundary is tested on one physical device and an emulator.**
   Instrumented tests in the Android AAR module load the `.so` from an APK and
   call every export through the generated Kotlin bindings and JNA: round
