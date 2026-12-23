@@ -4,12 +4,16 @@ kotlin = "2.3.20"
 # UniFFI's Kotlin bindings load the native library through JNA. The `@aar`
 # artifact ships JNA's own libjnidispatch.so for every Android ABI.
 jna = "5.18.1"
+# 2.2 needs compileSdk 37, and with it version 9 of the Android Gradle plugin.
+mwa = "2.1.1"
 junit = "4.13.2"
 androidx-test-runner = "1.6.1"
 androidx-test-ext-junit = "1.2.1"
 
 [libraries]
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+mwa-clientlib = { module = "com.solanamobile:mobile-wallet-adapter-clientlib", version.ref = "mwa" }
+mwa-walletlib = { module = "com.solanamobile:mobile-wallet-adapter-walletlib", version.ref = "mwa" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }

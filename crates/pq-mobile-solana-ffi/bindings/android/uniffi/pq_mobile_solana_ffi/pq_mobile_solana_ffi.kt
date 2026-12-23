@@ -719,6 +719,12 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -740,7 +746,13 @@ fun uniffi_pq_mobile_solana_ffi_checksum_func_describe_message(
 ): Short
 fun uniffi_pq_mobile_solana_ffi_checksum_func_sign_transaction(
 ): Short
+fun uniffi_pq_mobile_solana_ffi_checksum_func_transaction_id(
+): Short
+fun uniffi_pq_mobile_solana_ffi_checksum_func_transaction_message(
+): Short
 fun uniffi_pq_mobile_solana_ffi_checksum_func_transfer_message(
+): Short
+fun uniffi_pq_mobile_solana_ffi_checksum_func_unsigned_transaction(
 ): Short
 fun ffi_pq_mobile_solana_ffi_uniffi_contract_version(
 ): Int
@@ -793,7 +805,13 @@ fun uniffi_pq_mobile_solana_ffi_fn_func_describe_message(`message`: RustBuffer.B
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_solana_ffi_fn_func_sign_transaction(`seed`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_pq_mobile_solana_ffi_fn_func_transaction_id(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_solana_ffi_fn_func_transaction_message(`transaction`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_pq_mobile_solana_ffi_fn_func_transfer_message(`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`lamports`: Long,`blockhash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_solana_ffi_fn_func_unsigned_transaction(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_pq_mobile_solana_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -930,7 +948,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_pq_mobile_solana_ffi_checksum_func_sign_transaction() != 58958.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_pq_mobile_solana_ffi_checksum_func_transaction_id() != 7014.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_solana_ffi_checksum_func_transaction_message() != 64789.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_pq_mobile_solana_ffi_checksum_func_transfer_message() != 20428.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_solana_ffi_checksum_func_unsigned_transaction() != 58546.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1447,7 +1474,7 @@ sealed class SolanaException: kotlin.Exception() {
     }
     
     /**
-     * The bytes are not one valid v2 message.
+     * The bytes are not one valid v2 message or transaction.
      */
     class BadMessage(
         
@@ -1789,6 +1816,34 @@ public object FfiConverterSequenceTypeInstructionDetails: FfiConverterRustBuffer
     
 
         /**
+         * The 32-byte ID a message's transaction will have on the network. RPC nodes
+         * write it in hex.
+         */
+    @Throws(SolanaException::class) fun `transactionId`(`message`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(SolanaException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_solana_ffi_fn_func_transaction_id(
+        FfiConverterByteArray.lower(`message`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The message of a transaction, signed or not: what a wallet describes and signs
+         * when a dApp hands it one. Its signatures are not checked.
+         */
+    @Throws(SolanaException::class) fun `transactionMessage`(`transaction`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(SolanaException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_solana_ffi_fn_func_transaction_message(
+        FfiConverterByteArray.lower(`transaction`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Build the message of a plain transfer that `from` pays for.
          *
          * Compute and loaded-data limits are fixed at 10,000 units and 64 KiB: enough
@@ -1800,6 +1855,20 @@ public object FfiConverterSequenceTypeInstructionDetails: FfiConverterRustBuffer
     uniffiRustCallWithError(SolanaException) { _status ->
     UniffiLib.INSTANCE.uniffi_pq_mobile_solana_ffi_fn_func_transfer_message(
         FfiConverterString.lower(`from`),FfiConverterString.lower(`to`),FfiConverterULong.lower(`lamports`),FfiConverterString.lower(`blockhash`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Wrap a message as a transaction no one has signed yet: what a dApp hands to a
+         * wallet.
+         */
+    @Throws(SolanaException::class) fun `unsignedTransaction`(`message`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(SolanaException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_solana_ffi_fn_func_unsigned_transaction(
+        FfiConverterByteArray.lower(`message`),_status)
 }
     )
     }

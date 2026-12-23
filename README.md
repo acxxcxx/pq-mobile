@@ -56,7 +56,9 @@ crates/
 android/
   pq-mobile/          # Android library (AAR): bindings + .so for 3 ABIs + JNA
   sample/             # minimal R8-minified app that self-checks the AAR
-  solana-demo/        # test-network Solana account with an ML-DSA-44 key
+  pq-mobile-solana/   # the same for the experimental Solana surface, unpublished
+  solana-demo/        # test-network Solana wallet with an ML-DSA-44 key
+  solana-demo-dapp/   # app without keys that asks such a wallet for a transfer
 apple/                # Swift bindings, XCFramework build, simulator tests,
                       # and a sample app for running on a real iPhone
 Package.swift         # SwiftPM manifest (must sit at the repository root)

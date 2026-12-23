@@ -20,7 +20,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Edgenet.** It decodes the transfer to approve from the bytes that will be
   signed, and offers nothing it cannot explain. It reaches the crate above
   through `pq-mobile-solana-ffi`, a separate native library with its own Kotlin
-  bindings, and its tests replay the `@solana/kit` vectors through JNI.
+  bindings, and the JNI tests replay the `@solana/kit` vectors.
+- **Mobile Wallet Adapter in the Solana demo.** Other apps on the phone can ask
+  the ML-DSA-44 account for a transfer, and `android/solana-demo-dapp` is one that
+  does. The signer crate gains `Transaction::unsigned` and `Transaction::id` for
+  it, both checked against `@solana/kit`.
 - **Public key from seed for ML-DSA.** `MlDsa44Scheme::public_key` and its
   category 3 and 5 siblings, exported as `mldsa44_public_key`,
   `mldsa65_public_key` and `mldsa87_public_key`. Until now the only way to
