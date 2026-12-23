@@ -1,7 +1,6 @@
 package io.github.armaxlab.pqmobile.solanademo
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
 import android.util.Log
@@ -10,11 +9,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.armaxlab.pqmobile.edgenet.EdgenetRpc
+import java.io.IOException
 import java.util.concurrent.Executors
-import uniffi.pq_mobile_solana_ffi.MessageDetails
 import uniffi.pq_mobile_solana_ffi.deriveAccount
 import uniffi.pq_mobile_solana_ffi.describeMessage
 import uniffi.pq_mobile_solana_ffi.signTransaction
+import uniffi.pq_mobile_solana_ffi.transactionId
 import uniffi.pq_mobile_solana_ffi.transferMessage
 
 /**
@@ -80,13 +81,11 @@ class MainActivity : Activity() {
             val message = transferMessage(own, to, lamports, EdgenetRpc.latestBlockhash())
             val summary = summarize(describeMessage(message), own)
             runOnUiThread {
-                AlertDialog.Builder(this)
-                    .setTitle("Sign this transaction?")
-                    .setMessage(summary)
-                    .setPositiveButton("Sign and send") { _, _ -> send(own, message) }
-                    .setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
-                    .setOnCancelListener { show("Not signed.") }
-                    .show()
+                confirm(
+                    "Sign this transaction?", summary, "Sign and send",
+                    onYes = { send(own, message) },
+                    onNo = { show("Not signed.") },
+                )
             }
             show("Waiting for your decision.")
         }
@@ -94,27 +93,33 @@ class MainActivity : Activity() {
 
     private fun send(own: String, message: ByteArray) = run("Signing...") {
         val transaction = seeds.withSeed { signTransaction(it, message) }
+        val id = EdgenetRpc.hex(transactionId(message))
         show("Sending ${transaction.size} bytes...")
-        waitFor(EdgenetRpc.send(transaction))
+        try {
+            EdgenetRpc.send(transaction)
+        } catch (e: EdgenetRpc.Rejected) {
+            throw e
+        } catch (e: IOException) {
+            // The node may have it all the same, so look for it instead of giving up.
+            Log.w(TAG, "No answer to the transaction: ${e.message}")
+        }
+        waitFor(id)
         refresh(own)
     }
 
-    /** Polls until the transaction is final. Runs on the worker. */
+    /** Waits until the transaction is final. Runs on the worker. */
     private fun waitFor(id: String) {
         Log.i(TAG, "SENT $id")
         show("Sent, waiting for finality.\n$id")
-        repeat(POLLS) {
-            Thread.sleep(POLL_MS)
-            when (EdgenetRpc.status(id)) {
-                EdgenetRpc.Status.PENDING -> Unit
-                EdgenetRpc.Status.FINALIZED -> {
-                    Log.i(TAG, "FINALIZED $id")
-                    return show("Finalized.\n$id")
-                }
-                EdgenetRpc.Status.FAILED -> error("The transaction failed.\n$id")
+        when (EdgenetRpc.waitUntilFinal(id)) {
+            EdgenetRpc.Status.FINALIZED -> {
+                Log.i(TAG, "FINALIZED $id")
+                show("Finalized.\n$id")
             }
+            EdgenetRpc.Status.FAILED -> error("The transaction failed.\n$id")
+            EdgenetRpc.Status.PENDING ->
+                error("Not final yet. It may still go through, so check before you retry.\n$id")
         }
-        error("Not final yet. It may still go through, so check before you retry.\n$id")
     }
 
     private fun refresh(own: String) {
@@ -182,21 +187,5 @@ class MainActivity : Activity() {
     private companion object {
         const val TAG = "PqMobileSolana"
         const val AIRDROP_LAMPORTS = 100_000_000L
-        const val POLL_MS = 2_000L
-        const val POLLS = 45
     }
-}
-
-/**
- * What the user is asked to approve. Throws if any of it is not a plain transfer
- * from [own], so nothing the app cannot explain is ever offered for signing.
- */
-internal fun summarize(details: MessageDetails, own: String): String {
-    require(details.signers == listOf(own)) { "This message is not only for this account." }
-    val transfers = details.instructions.map {
-        val transfer = requireNotNull(it.transfer) { "This app only signs plain transfers." }
-        "Send ${formatSol(transfer.lamports)}\nfrom ${transfer.from}\nto ${transfer.to}"
-    }
-    val fee = "Priority fee: ${formatSol(details.priorityFee ?: 0u)}, plus the network's base fee."
-    return (transfers + fee).joinToString("\n\n")
 }

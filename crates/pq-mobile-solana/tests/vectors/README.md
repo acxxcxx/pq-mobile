@@ -16,5 +16,8 @@ from 250 to 255 occur, so the search past on-curve candidates is exercised.
 of the first file that their ML-DSA-44 signers come from. One also carries an
 Ed25519 signature.
 
+`transaction-ids-v2.txt`: for the same five, the transaction ID and the encoding
+before anyone has signed.
+
 Neither SIMD-0759 nor the kit release above is final. Regenerate these when
 either changes.

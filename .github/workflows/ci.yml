@@ -210,7 +210,9 @@ jobs:
           ./gradlew --console=plain
           :pq-mobile:assembleRelease :pq-mobile:lintRelease
           :sample:assembleRelease :sample:lintRelease
+          :pq-mobile-solana:lintRelease
           :solana-demo:assembleRelease :solana-demo:lintRelease
+          :solana-demo-dapp:assembleRelease :solana-demo-dapp:lintRelease
           :pq-mobile:publishReleasePublicationToBuildRepository
 
       - uses: actions/upload-artifact@v4
@@ -240,7 +242,7 @@ jobs:
           script: |
             ./gradlew --console=plain :pq-mobile:connectedDebugAndroidTest
             sh scripts/sample-self-check.sh
-            ./gradlew --console=plain :solana-demo:connectedDebugAndroidTest
+            ./gradlew --console=plain :pq-mobile-solana:connectedDebugAndroidTest :solana-demo:connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -248,6 +250,7 @@ jobs:
           name: android-test-reports
           path: |
             android/pq-mobile/build/reports/androidTests/
+            android/pq-mobile-solana/build/reports/androidTests/
             android/solana-demo/build/reports/androidTests/
 
   ios:

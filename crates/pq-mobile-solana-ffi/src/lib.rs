@@ -31,7 +31,7 @@ pub enum SolanaError {
     BadSeed,
     /// A string is not the base58 form of 32 bytes.
     BadAddress,
-    /// The bytes are not one valid v2 message.
+    /// The bytes are not one valid v2 message or transaction.
     BadMessage {
         /// Which rule they break.
         reason: String,
@@ -70,6 +70,7 @@ impl From<Error> for SolanaError {
             Error::Truncated
             | Error::TrailingBytes
             | Error::UnsupportedVersion(_)
+            | Error::UnknownScheme(_)
             | Error::InvalidMessage(_) => Self::BadMessage {
                 reason: e.to_string(),
             },
@@ -216,6 +217,29 @@ pub fn describe_message(message: Vec<u8>) -> Result<MessageDetails, SolanaError>
     })
 }
 
+/// Wrap a message as a transaction no one has signed yet: what a dApp hands to a
+/// wallet.
+#[uniffi::export]
+pub fn unsigned_transaction(message: Vec<u8>) -> Result<Vec<u8>, SolanaError> {
+    Ok(Transaction::unsigned(Message::parse(&message)?).serialize()?)
+}
+
+/// The message of a transaction, signed or not: what a wallet describes and signs
+/// when a dApp hands it one. Its signatures are not checked.
+#[uniffi::export]
+pub fn transaction_message(transaction: Vec<u8>) -> Result<Vec<u8>, SolanaError> {
+    Ok(Transaction::parse(&transaction)?.message.serialize()?)
+}
+
+/// The 32-byte ID a message's transaction will have on the network. RPC nodes
+/// write it in hex.
+#[uniffi::export]
+pub fn transaction_id(message: Vec<u8>) -> Result<Vec<u8>, SolanaError> {
+    Ok(Transaction::unsigned(Message::parse(&message)?)
+        .id()?
+        .to_vec())
+}
+
 /// Sign a message that needs only this account's signature, and return the
 /// complete transaction, ready to send.
 ///
@@ -283,9 +307,22 @@ mod tests {
             })
         );
 
+        let unsigned = unsigned_transaction(message.clone()).unwrap();
+        assert_eq!(unsigned.len(), message.len() + 65);
+        assert_eq!(transaction_message(unsigned.clone()).unwrap(), message);
+        assert!(matches!(
+            transaction_message(unsigned[1..].to_vec()),
+            Err(SolanaError::BadMessage { .. })
+        ));
+
         let tx = sign_transaction(FROM.to_vec(), message.clone()).unwrap();
+        assert_eq!(transaction_message(tx.clone()).unwrap(), message);
         let tx = Transaction::parse(&tx).unwrap();
         assert_eq!(tx.message.serialize().unwrap(), message);
+        assert_eq!(
+            tx.id().unwrap()[..],
+            transaction_id(message.clone()).unwrap()
+        );
         let address = unbase58(&account.address).unwrap();
         tx.signatures[0].verify(&address, &message).unwrap();
     }

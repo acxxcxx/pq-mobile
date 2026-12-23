@@ -15,8 +15,11 @@ Same requirements as the AAR (see the [top-level README](../../README.md)).
 ```sh
 cd android
 ./gradlew :solana-demo:assembleRelease             # signed with the debug key
-./gradlew :solana-demo:connectedDebugAndroidTest   # needs a device or emulator
 adb install solana-demo/build/outputs/apk/release/solana-demo-release.apk
+
+# Need a device or emulator. The first replays the kit vectors through JNI.
+./gradlew :pq-mobile-solana:connectedDebugAndroidTest
+./gradlew :solana-demo:connectedDebugAndroidTest
 ```
 
 Offline timings, logged under the tag `PqMobileSolana`:
@@ -24,6 +27,30 @@ Offline timings, logged under the tag `PqMobileSolana`:
 ```sh
 adb shell am start -n io.github.armaxlab.pqmobile.solanademo/.MainActivity --ez timing true
 ```
+
+## With another app: Mobile Wallet Adapter
+
+The demo is also a [Mobile Wallet Adapter](https://github.com/solana-mobile/mobile-wallet-adapter)
+2.0 wallet, for apps on the same phone. `solana-demo-dapp` is such an app. It
+holds no keys, and asks for a transfer from the account to itself:
+
+```sh
+./gradlew :solana-demo-dapp:assembleRelease
+adb install solana-demo-dapp/build/outputs/apk/release/solana-demo-dapp-release.apk
+```
+
+Put test SOL in the wallet first. The protocol was written for Ed25519 accounts,
+so a few answers are this demo's own:
+
+| The protocol says | An ML-DSA-44 account | This demo |
+|---|---|---|
+| An account's `address` is its public key | The address is derived from a hash of the key | Returns the 32-byte address |
+| `sign_and_send_transactions` returns signatures | The network identifies a v2 transaction by a hash of its message | Returns that 32-byte ID followed by 32 bytes of `0xff`, which RPC nodes accept in base58 like a signature |
+| Chains are mainnet, testnet and devnet | Only Edgenet accepts these transactions today | Uses `solana:edgenet` and refuses all others |
+| `sign_messages` is mandatory | No standard defines signing anything but transactions | Always declines |
+
+Connections from another device are not supported. The exchange between the two
+apps compiles and passes lint, but has not been run on a phone yet.
 
 ## What it shows, and what it does not
 
@@ -34,9 +61,10 @@ adb shell am start -n io.github.armaxlab.pqmobile.solanademo/.MainActivity --ez 
   seed is in the app's memory while it signs.
 - There is no backup or recovery. Uninstalling the app loses the account.
 
-`pq-mobile-solana-ffi` is a separate native library, so apps that use the
-`pq-mobile` AAR do not carry it. After changing its Rust surface, regenerate the
-Kotlin bindings from the repository root (`.so` on Linux, `.dylib` on macOS):
+The native code and bindings come from `android/pq-mobile-solana`, so apps that
+use the `pq-mobile` AAR do not carry it. After changing its Rust surface,
+regenerate the Kotlin bindings from the repository root (`.so` on Linux, `.dylib`
+on macOS):
 
 ```sh
 cargo build -p pq-mobile-solana-ffi

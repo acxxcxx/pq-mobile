@@ -4,7 +4,7 @@ use crate::{
     Address, Error, ML_DSA_44_PUBLIC_KEY_LEN, ML_DSA_44_SIGNATURE_LEN, SCHEME_ED25519,
     SCHEME_ML_DSA_44,
 };
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 use pq_mobile_core::{Error as CoreError, MlDsa44Scheme, SigScheme};
 
 /// One signature of a v2 transaction, tagged with its scheme.
@@ -108,7 +108,37 @@ pub struct Transaction {
     pub signatures: Vec<TypedSignature>,
 }
 
+/// Domain of the hash that identifies a transaction.
+const ID_DOMAIN: &[u8] = b"solana-tx-message-v1";
+
 impl Transaction {
+    /// A transaction no one has signed yet, to hand to a wallet.
+    ///
+    /// Every slot holds an all-zero Ed25519 signature, which is how `@solana/kit`
+    /// encodes a missing one. It never verifies.
+    pub fn unsigned(message: Message) -> Self {
+        let signatures = vec![TypedSignature::Ed25519([0; 64]); message.signers().len()];
+        Self {
+            message,
+            signatures,
+        }
+    }
+
+    /// The ID the network knows the transaction by, usually written in hex.
+    ///
+    /// It covers the message only, so it is known before signing, and signing
+    /// again does not change it.
+    ///
+    /// # Errors
+    ///
+    /// Any [`Message::serialize`] error.
+    pub fn id(&self) -> Result<[u8; 32], Error> {
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(ID_DOMAIN);
+        hasher.update(&self.message.serialize()?);
+        Ok(hasher.finalize().into())
+    }
+
     /// Length on the wire. Compare it with the size limit of the target cluster
     /// before sending.
     pub fn serialized_len(&self) -> usize {

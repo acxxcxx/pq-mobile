@@ -15,5 +15,7 @@ pq-mobile-core = { path = "../pq-mobile-core", default-features = false, feature
 # line. Staying on that line means both sides answer the question with the same
 # code; a different decompression could disagree on edge-case encodings.
 curve25519-dalek = { version = "4.1.3", default-features = false }
+# Only for transaction IDs. `pure` keeps C and assembly out of the mobile builds.
+blake3 = { version = "1", default-features = false, features = ["pure"] }
 sha2 = { version = "0.11", default-features = false, features = ["zeroize"] }
 zeroize = { version = "1.8", default-features = false }

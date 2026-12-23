@@ -125,6 +125,21 @@ fn signing_reproduces_the_reference_transactions() {
     }
 }
 
+#[test]
+fn ids_and_unsigned_transactions_match() {
+    let expected = rows(include_str!("vectors/transaction-ids-v2.txt"));
+    let transactions = transactions();
+    assert_eq!(expected.len(), transactions.len());
+    for (row, reference) in expected.iter().zip(transactions) {
+        assert_eq!(row[0], reference.name);
+        let signed = Transaction::parse(&reference.wire).unwrap();
+        assert_eq!(signed.id().unwrap()[..], unhex(row[1]), "{}", row[0]);
+        let unsigned = Transaction::unsigned(signed.message);
+        assert_eq!(unsigned.serialize().unwrap(), unhex(row[2]), "{}", row[0]);
+        assert_eq!(unsigned.id().unwrap()[..], unhex(row[1]), "{}", row[0]);
+    }
+}
+
 /// Compiling from instructions, not just re-encoding a parsed message.
 #[test]
 fn compiling_a_transfer_gives_the_reference_message() {
