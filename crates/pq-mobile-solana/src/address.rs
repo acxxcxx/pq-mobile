@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 pub type Address = [u8; 32];
 
 /// The System Program's address is 32 zero bytes.
-const SYSTEM_PROGRAM_ID: Address = [0; 32];
+pub(crate) const SYSTEM_PROGRAM_ID: Address = [0; 32];
 
 /// Derive the address of an ML-DSA-44 public key and its canonical bump.
 ///

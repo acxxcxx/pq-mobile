@@ -51,10 +51,12 @@ crates/
   pq-mobile-ffi/      # UniFFI surface + generated Kotlin bindings (cdylib)
   pq-mobile-bench/    # single-thread timing harness (host or Android via adb)
   pq-mobile-solana/   # experimental: ML-DSA-44 signer for Solana v2 transactions
-                      # (SIMD-0759), test networks only, not in the bindings yet
+                      # (SIMD-0759), test networks only
+  pq-mobile-solana-ffi/  # its own UniFFI surface and Kotlin bindings (cdylib)
 android/
   pq-mobile/          # Android library (AAR): bindings + .so for 3 ABIs + JNA
   sample/             # minimal R8-minified app that self-checks the AAR
+  solana-demo/        # test-network Solana account with an ML-DSA-44 key
 apple/                # Swift bindings, XCFramework build, simulator tests,
                       # and a sample app for running on a real iPhone
 Package.swift         # SwiftPM manifest (must sit at the repository root)

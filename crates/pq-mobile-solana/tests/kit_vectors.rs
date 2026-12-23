@@ -1,8 +1,7 @@
 //! Byte-for-byte agreement with `@solana/kit`. See `vectors/README.md`.
 
 use pq_mobile_solana::{
-    typed_signer_address, AccountMeta, Address, Config, Instruction, Message, MlDsa44Signer,
-    Transaction, TypedSignature,
+    typed_signer_address, Config, Message, MlDsa44Signer, Transaction, Transfer, TypedSignature,
 };
 use sha2::{Digest, Sha256};
 
@@ -140,20 +139,14 @@ fn compiling_a_transfer_gives_the_reference_message() {
     let payer = *signers[0].address();
     let destination = reference.addresses[1];
 
-    let mut data = 2u32.to_le_bytes().to_vec();
-    data.extend_from_slice(&1_000_000u64.to_le_bytes());
-    let account = |address: Address, is_signer| AccountMeta {
-        address,
-        is_signer,
-        is_writable: true,
+    let transfer = Transfer {
+        from: payer,
+        to: destination,
+        lamports: 1_000_000,
     };
     let message = Message::compile(
         payer,
-        &[Instruction {
-            program: [0; 32],
-            accounts: vec![account(payer, true), account(destination, false)],
-            data,
-        }],
+        &[transfer.into()],
         reference.lifetime,
         Config {
             compute_unit_limit: Some(10_000),
@@ -163,4 +156,33 @@ fn compiling_a_transfer_gives_the_reference_message() {
     )
     .unwrap();
     assert_eq!(message.serialize().unwrap(), expected);
+    assert_eq!(
+        Transfer::from_instruction(&reference.decompile().unwrap()[0]),
+        Some(transfer)
+    );
+}
+
+/// Decompiling loses nothing a signer should see: compiling the result again
+/// gives back every reference message, up to the order of the addresses.
+#[test]
+fn decompiled_instructions_describe_the_whole_message() {
+    for Reference { name, message, .. } in transactions() {
+        let original = Message::parse(&message).unwrap();
+        let shown = original.decompile().unwrap();
+        let again = Message::compile(
+            original.addresses[0],
+            &shown,
+            original.lifetime,
+            original.config,
+        )
+        .unwrap();
+        assert_eq!(again.header, original.header, "{name}");
+        assert_eq!(again.decompile().unwrap(), shown, "{name}");
+        let sorted = |m: &Message| {
+            let mut addresses = m.addresses.clone();
+            addresses.sort_unstable();
+            addresses
+        };
+        assert_eq!(sorted(&again), sorted(&original), "{name}");
+    }
 }

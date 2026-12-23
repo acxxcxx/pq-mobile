@@ -169,6 +169,44 @@ impl Message {
         Ok(message)
     }
 
+    /// The instructions with their accounts and roles resolved, to show a user
+    /// what they are about to sign.
+    ///
+    /// Roles are the message-wide ones, because that is what the network grants:
+    /// an account writable for one instruction is writable for all of them.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidMessage`] if a hand-built message breaks the format.
+    pub fn decompile(&self) -> Result<Vec<Instruction>, Error> {
+        self.validate()?;
+        let signers = usize::from(self.header.num_required_signatures);
+        let writable_signers = signers - usize::from(self.header.num_readonly_signed);
+        let writable_end = self.addresses.len() - usize::from(self.header.num_readonly_unsigned);
+        let meta = |i: &u8| {
+            let i = usize::from(*i);
+            let is_signer = i < signers;
+            AccountMeta {
+                address: self.addresses[i],
+                is_signer,
+                is_writable: i < if is_signer {
+                    writable_signers
+                } else {
+                    writable_end
+                },
+            }
+        };
+        Ok(self
+            .instructions
+            .iter()
+            .map(|ix| Instruction {
+                program: self.addresses[usize::from(ix.program)],
+                accounts: ix.accounts.iter().map(meta).collect(),
+                data: ix.data.clone(),
+            })
+            .collect())
+    }
+
     /// The addresses that must sign, fee payer first. Empty if the header of a
     /// hand-built message is inconsistent.
     pub fn signers(&self) -> &[Address] {
