@@ -7,6 +7,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`pq-mobile-solana`, an experimental crate for Solana's ML-DSA-44 signers
+  (SIMD-0759).** It derives a key, address and bump from a 32-byte wallet seed,
+  builds and strictly parses v2 messages, signs them with the address as the
+  ML-DSA context string, and encodes the typed signatures. Signing refuses
+  bytes that are not a v2 message requiring that signer. Checked byte for byte
+  against an experimental release of `@solana/kit`: 32 addresses and 5 signed
+  transactions. For test networks only: the proposal is not active on mainnet
+  and may still change. The core stays chain-agnostic, and the Kotlin and Swift
+  bindings do not expose this crate yet.
 - **Public key from seed for ML-DSA.** `MlDsa44Scheme::public_key` and its
   category 3 and 5 siblings, exported as `mldsa44_public_key`,
   `mldsa65_public_key` and `mldsa87_public_key`. Until now the only way to

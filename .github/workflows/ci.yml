@@ -126,6 +126,9 @@ jobs:
       - name: Core, both schemes
         run: cargo build -p pq-mobile-core --no-default-features --features mldsa,mlkem --target thumbv7em-none-eabihf
 
+      - name: Solana signer
+        run: cargo build -p pq-mobile-solana --target thumbv7em-none-eabihf
+
   msrv:
     name: minimum supported Rust version
     runs-on: ubuntu-latest

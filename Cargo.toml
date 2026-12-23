@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["crates/pq-mobile-core", "crates/pq-mobile-bench", "crates/pq-mobile-ffi"]
+members = [
+    "crates/pq-mobile-core",
+    "crates/pq-mobile-bench",
+    "crates/pq-mobile-ffi",
+    "crates/pq-mobile-solana",
+]
 
 [workspace.package]
 edition = "2021"
