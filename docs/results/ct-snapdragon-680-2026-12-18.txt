@@ -1,5 +1,5 @@
 # pq-mobile-ct raw output
-# Device: Xiaomi Redmi Note 11 (2201117TY), Snapdragon 680 (SM6225), Android 13 / API 33
+# Device: Snapdragon 680 (SM6225), Android 13 / API 33
 # Build: pq-mobile-bench --bin pq-mobile-ct, aarch64-linux-android, release + LTO, NDK r26b
 # Date (UTC): 2026-12-18
 # Cores: cpu7 Cortex-A73 (part 0xd09, taskset 80); cpu3 Cortex-A53 class (part 0x801, taskset 08)

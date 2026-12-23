@@ -185,7 +185,7 @@ changes](#when-this-warning-changes). They are expected to close.
   (`android/`) is exercised end to end by instrumented tests that load the
   `.so` from an APK and cross JNI through the generated bindings (including the
   NIST ACVP sigVer vectors), and by an R8-minified sample app. Both pass on a
-  Redmi Note 11 (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14
+  Snapdragon 680 phone (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14
   emulator. One phone is not a device matrix, and `armeabi-v7a` has not run
   on hardware.
 - **The Apple boundary has not run on a physical device.** The XCFramework is
