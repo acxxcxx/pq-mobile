@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "pq-mobile-android"
 
-include(":pq-mobile", ":sample")
+include(":pq-mobile", ":sample", ":solana-demo")

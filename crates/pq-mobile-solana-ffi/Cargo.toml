@@ -1,0 +1,22 @@
+[package]
+name = "pq-mobile-solana-ffi"
+version = "0.1.0"
+description = "UniFFI surface for pq-mobile-solana, kept out of the pq-mobile-ffi library while SIMD-0759 is experimental."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "pq_mobile_solana_ffi"
+
+[dependencies]
+pq-mobile-core = { path = "../pq-mobile-core", default-features = false }
+pq-mobile-solana = { path = "../pq-mobile-solana" }
+bs58 = { version = "0.5", default-features = false, features = ["alloc"] }
+uniffi = { version = "0.29" }
+getrandom = "0.4"
+zeroize = "1.8"

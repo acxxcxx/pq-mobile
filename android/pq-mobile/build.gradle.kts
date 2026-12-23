@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.library)
@@ -77,46 +76,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
-/**
- * Cross-compiles `pq-mobile-ffi` for every Android ABI with cargo-ndk, so the
- * AAR always carries native code built from the sources in this checkout,
- * never a stale prebuilt `.so`.
- */
-abstract class CargoNdkTask @Inject constructor(
-    private val execOps: ExecOperations,
-) : DefaultTask() {
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val rustSources: ConfigurableFileCollection
-
-    @get:Input
-    abstract val abis: ListProperty<String>
-
-    @get:Internal
-    abstract val workspaceDir: DirectoryProperty
-
-    @get:Internal
-    abstract val ndkDir: DirectoryProperty
-
-    @TaskAction
-    fun build() {
-        val out = outputDir.get().asFile
-        out.deleteRecursively()
-        out.mkdirs()
-        val args = mutableListOf("cargo", "ndk")
-        abis.get().forEach { args += listOf("-t", it) }
-        args += listOf("-o", out.absolutePath, "build", "-p", "pq-mobile-ffi", "--release")
-        execOps.exec {
-            workingDir = workspaceDir.get().asFile
-            environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath)
-            commandLine(args)
-        }
-    }
-}
-
 androidComponents {
     onVariants { variant ->
         val taskName = "cargoNdk" + variant.name.replaceFirstChar { it.uppercase() }
@@ -124,6 +83,7 @@ androidComponents {
             description = "Builds libpq_mobile_ffi.so for ${androidAbis.joinToString()}."
             workspaceDir.set(rustWorkspace)
             ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
+            crate.set("pq-mobile-ffi")
             abis.set(androidAbis)
             rustSources.from(
                 rustWorkspace.resolve("Cargo.toml"),
@@ -133,7 +93,7 @@ androidComponents {
                 },
             )
         }
-        variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdk, CargoNdkTask::outputDir)
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdk, CargoNdkTask::getOutputDir)
     }
 }
 

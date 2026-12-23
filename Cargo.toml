@@ -5,6 +5,7 @@ members = [
     "crates/pq-mobile-bench",
     "crates/pq-mobile-ffi",
     "crates/pq-mobile-solana",
+    "crates/pq-mobile-solana-ffi",
 ]
 
 [workspace.package]

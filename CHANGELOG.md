@@ -14,8 +14,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   bytes that are not a v2 message requiring that signer. Checked byte for byte
   against an experimental release of `@solana/kit`: 32 addresses and 5 signed
   transactions. For test networks only: the proposal is not active on mainnet
-  and may still change. The core stays chain-agnostic, and the Kotlin and Swift
-  bindings do not expose this crate yet.
+  and may still change. The core stays chain-agnostic, and the `pq-mobile-ffi`
+  bindings and the AAR do not carry this crate.
+- **`android/solana-demo`, an app that holds an ML-DSA-44 account on Solana's
+  Edgenet.** It decodes the transfer to approve from the bytes that will be
+  signed, and offers nothing it cannot explain. It reaches the crate above
+  through `pq-mobile-solana-ffi`, a separate native library with its own Kotlin
+  bindings, and its tests replay the `@solana/kit` vectors through JNI.
 - **Public key from seed for ML-DSA.** `MlDsa44Scheme::public_key` and its
   category 3 and 5 siblings, exported as `mldsa44_public_key`,
   `mldsa65_public_key` and `mldsa87_public_key`. Until now the only way to

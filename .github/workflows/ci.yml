@@ -91,6 +91,15 @@ jobs:
             crates/pq-mobile-ffi/bindings/android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt \
             "$tmp_dir/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt"
 
+      - name: Kotlin bindings up to date (Solana)
+        run: |
+          cargo build -p pq-mobile-solana-ffi
+          tmp_dir=$(mktemp -d)
+          cargo run -p pq-mobile-ffi --features cli --bin uniffi-bindgen -- \
+            generate --no-format --library target/debug/libpq_mobile_solana_ffi.so \
+            --language kotlin --out-dir "$tmp_dir"
+          diff -ru crates/pq-mobile-solana-ffi/bindings/android/uniffi "$tmp_dir/uniffi"
+
       # Same contract as the Kotlin check above: the committed Swift surface
       # must match what the current FFI definitions generate. Generating Swift
       # needs no macOS, only the host library, so it belongs on this runner.
@@ -201,6 +210,7 @@ jobs:
           ./gradlew --console=plain
           :pq-mobile:assembleRelease :pq-mobile:lintRelease
           :sample:assembleRelease :sample:lintRelease
+          :solana-demo:assembleRelease :solana-demo:lintRelease
           :pq-mobile:publishReleasePublicationToBuildRepository
 
       - uses: actions/upload-artifact@v4
@@ -230,12 +240,15 @@ jobs:
           script: |
             ./gradlew --console=plain :pq-mobile:connectedDebugAndroidTest
             sh scripts/sample-self-check.sh
+            ./gradlew --console=plain :solana-demo:connectedDebugAndroidTest
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: android-test-reports
-          path: android/pq-mobile/build/reports/androidTests/
+          path: |
+            android/pq-mobile/build/reports/androidTests/
+            android/solana-demo/build/reports/androidTests/
 
   ios:
     name: iOS XCFramework, Swift tests on a simulator

@@ -3,7 +3,7 @@
 use pq_mobile_core::{CryptoRng, Error as CoreError, MlDsa44Scheme};
 use pq_mobile_solana::{
     typed_signer_address, AccountMeta, CompiledInstruction, Config, Error, Header, Instruction,
-    Message, MlDsa44Signer, Transaction, TypedSignature,
+    Message, MlDsa44Signer, Transaction, Transfer, TypedSignature,
 };
 use sha2::{Digest, Sha256};
 
@@ -384,6 +384,12 @@ fn compile_merges_roles_and_orders_groups() {
         }
     );
     assert_eq!(m.instructions[1].accounts, [3, 1, 0]);
+    // Account 1 is read-only in the first instruction as written, but the
+    // network grants message-wide roles, so that is what a user is shown.
+    assert_eq!(
+        m.decompile().unwrap()[0].accounts,
+        [meta(1, false, true), meta(2, true, false)]
+    );
     assert_eq!(Message::parse(&m.serialize().unwrap()), Ok(m));
 
     let too_many = (1..=64).map(|i| meta(i, false, false)).collect();
@@ -395,4 +401,34 @@ fn compile_merges_roles_and_orders_groups() {
 #[test]
 fn address_needs_a_full_length_key() {
     assert_eq!(typed_signer_address(&[0; 1311]), Err(Error::BadLength));
+}
+
+/// Anything that is not exactly a transfer must not be shown as one.
+#[test]
+fn only_an_exact_transfer_is_recognised() {
+    let transfer = Transfer {
+        from: [1; 32],
+        to: [2; 32],
+        lamports: 5,
+    };
+    let good = Instruction::from(transfer);
+    assert_eq!(Transfer::from_instruction(&good), Some(transfer));
+
+    let cases: [fn(&mut Instruction); 10] = [
+        |ix| ix.program = [1; 32],
+        |ix| ix.data[0] = 3,
+        |ix| ix.data[3] = 1,
+        |ix| ix.data.push(0),
+        |ix| ix.data.truncate(11),
+        |ix| ix.data.clear(),
+        |ix| ix.accounts.truncate(1),
+        |ix| ix.accounts.push(ix.accounts[1]),
+        |ix| ix.accounts[0].is_signer = false,
+        |ix| ix.accounts[1].is_writable = false,
+    ];
+    for (i, change) in cases.iter().enumerate() {
+        let mut ix = good.clone();
+        change(&mut ix);
+        assert_eq!(Transfer::from_instruction(&ix), None, "case {i}");
+    }
 }
