@@ -1,5 +1,5 @@
 # pq-mobile end-to-end timing through JNI, release (R8, non-debuggable) sample app
-# Device: Xiaomi Redmi Note 11 (2201117TY), Snapdragon 680 (SM6225), Android 13 / API 33, arm64-v8a
+# Device: Snapdragon 680 (SM6225), Android 13 / API 33, arm64-v8a
 # Started with: adb shell am start -n io.github.armaxlab.pqmobile.sample/.MainActivity --ez timing true
 # Not pinned to a core (an app cannot be pinned from adb); battery charging, 7 %, 23-24 C
 # Date (UTC): 2026-12-15

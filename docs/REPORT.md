@@ -95,8 +95,8 @@ exactly that mistake and read about 4 % optimistic on the device below.
 
 ### 5.1 Rust core on a real device
 
-**Xiaomi Redmi Note 11 — Qualcomm Snapdragon 680 (Cortex-A73), Android 13,
-arm64-v8a.** Mid-low range, representative of inexpensive handsets.
+**Qualcomm Snapdragon 680 (Cortex-A73), Android 13, arm64-v8a.** Mid-low
+range, representative of inexpensive handsets.
 
 What ran on the phone is `pq-mobile-bench`, cross-compiled for
 `aarch64-linux-android` and pushed over `adb` — a native binary linking
@@ -215,11 +215,11 @@ bindings.
 
 What an application pays: the release build (R8, not debuggable) of
 `android/sample`, calling each export through the generated Kotlin bindings
-and JNA, on the Redmi Note 11 of §5.1. Same method as the native harness (200
+and JNA, on the phone of §5.1. Same method as the native harness (200
 iterations after a 10 % warm-up, a different message per signing iteration);
 the figure is the median of three runs' medians. The app cannot be pinned to
 a core from `adb`, so the scheduler may use either core type. Raw output:
-`docs/results/jni-timing-redmi-note-11-2026-12-15.txt`.
+`docs/results/jni-timing-snapdragon-680-2026-12-15.txt`.
 
 | scheme | op | native (§5.1, µs) | app via JNI (µs) | ratio |
 |---|---|---:|---:|---:|
@@ -300,7 +300,7 @@ under which each is considered closed.
   call every export through the generated Kotlin bindings and JNA: round
   trips, signing modes, typed errors, the 255-byte context bound, a 4 MiB
   message, concurrent calls, and the NIST ACVP sigVer vectors. An R8-minified
-  sample app checks the consumer ProGuard rules. Both pass on the Redmi Note 11
+  sample app checks the consumer ProGuard rules. Both pass on the phone of §5.1
   (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. One
   phone is not a device matrix; `armeabi-v7a` has not run on hardware.
 - **Apple platforms are simulator-verified only.** Swift bindings, an

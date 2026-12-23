@@ -51,13 +51,13 @@ was not detected.
 
 ## Device
 
-Xiaomi Redmi Note 11 (2201117TY), Qualcomm Snapdragon 680 (SM6225), Android 13
-(API 33). Tests were pinned to one core of each type:
+A phone with a Qualcomm Snapdragon 680 (SM6225), Android 13 (API 33).
+Tests were pinned to one core of each type:
 
 - **big**: cpu7, Cortex-A73 (part `0xd09`), 2.4 GHz
 - **little**: cpu3, Kryo 265 Silver (part `0x801`, Cortex-A53 class), 1.9 GHz
 
-Raw output: [`results/ct-redmi-note-11-2026-12-15.txt`](results/ct-redmi-note-11-2026-12-15.txt).
+Raw output: [`results/ct-snapdragon-680-2026-12-15.txt`](results/ct-snapdragon-680-2026-12-15.txt).
 
 ## Results
 
@@ -83,7 +83,7 @@ The table above is one session. Two more were run on 2026-12-18, three days
 later, on the same phone with the thermal zone reading 37.0 °C at the start
 and end of both. Two binaries were built from the same tree and differ only in
 the `ml-kem` version (0.3.7, the version measured on 2026-12-15, and 0.3.8).
-Raw output: [`results/ct-redmi-note-11-2026-12-18.txt`](results/ct-redmi-note-11-2026-12-18.txt).
+Raw output: [`results/ct-snapdragon-680-2026-12-18.txt`](results/ct-snapdragon-680-2026-12-18.txt).
 
 **The controls pass throughout.** Random-vs-random null tests were clean in
 all six runs that included one (`|t|` = 1.49, 1.79, 1.72, 1.57, 3.08, 2.02),
