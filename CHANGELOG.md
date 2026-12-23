@@ -56,7 +56,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `mlkem` stay as umbrellas meaning every set of their scheme, so an
   existing `--features mldsa,mlkem` build is unchanged.
 
-- `docs/results/ct-redmi-note-11-2026-12-18.txt`: raw output of two further
+- `docs/results/ct-snapdragon-680-2026-12-18.txt`: raw output of two further
   constant-time sessions, including the diagnostics that the first session did
   not run.
 - **Apple platform support.** Generated Swift bindings (tracked, with a CI
@@ -213,7 +213,7 @@ First pre-release. Not audited; see `SECURITY.md` before using it.
   percentile cropping) with a positive control, null tests and fixed-vs-fixed
   diagnostics. Results from both core types of a Snapdragon 680 are in
   `docs/CONSTANT_TIME.md`, raw output in `docs/results/`.
-- End-to-end JNI results on a physical phone (Redmi Note 11, arm64-v8a,
+- End-to-end JNI results on a physical phone (Snapdragon 680, arm64-v8a,
   Android 13): the 11 instrumented JNI tests and the R8-minified sample pass;
   a `--ez timing true` mode in the sample app measures each export from a
   release build. JNI adds roughly 140-440 µs a call (ML-KEM about 3x native,

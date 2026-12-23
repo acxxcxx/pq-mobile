@@ -4,7 +4,7 @@ Post-quantum signatures and KEM for mobile — a chain-agnostic, cross-platform
 library with a dependency-light Rust core, built so constrained devices can
 sign and verify with NIST post-quantum schemes.
 
-> **Status: phase 1 (core schemes + Android FFI).** The `no_std` core defines
+> **Scope: phase 1 (core schemes + Android FFI).** The `no_std` core defines
 > unified traits and wraps **ML-DSA** (FIPS 204) and **ML-KEM** (FIPS 203)
 > behind per-parameter-set feature flags — **every parameter set of both**
 > (ML-DSA-44/65/87, ML-KEM-512/768/1024), with category 3 the default to reach
@@ -22,18 +22,14 @@ sign and verify with NIST post-quantum schemes.
 > SLH-DSA, signature compression, Flutter bindings, and the full device
 > benchmark matrix come later.
 
-> ⚠️ **Pre-release: do not use this to protect anything of value.** The wrapped
-> implementations are not independently audited, constant-time behaviour is only
-> partly verified ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)), and the Android FFI path has been tested on one phone
-> and an emulator, not on a device matrix. Read [`SECURITY.md`](SECURITY.md) first.
+> **Status: pre-release.** All six parameter sets are checked against NIST ACVP
+> key-generation vectors, and ML-DSA against the signature-verification vectors
+> too. The bindings are tested on Android and on an iOS simulator. Ready for
+> prototypes, conformance checks and measurements on real phones.
 >
-> This is independent, unfunded work, so there is no commissioned audit to point
-> to. Outside review is wanted rather than merely tolerated: see
-> [External review](SECURITY.md#external-review). The conditions under which
-> this warning is lowered are written down and checkable — see
-> [When this warning changes](SECURITY.md#when-this-warning-changes) — and the
-> audit clause is a ceiling inherited from the wrapped crates, which say of
-> themselves that they have never been independently audited.
+> There has been no independent security audit yet, so please don't use it to
+> protect real funds. [`SECURITY.md`](SECURITY.md) lists what has been tested and
+> what is still open.
 
 A technical report — design decisions and their rationale, conformance testing,
 measured benchmarks, limitations and the open design questions — is in
