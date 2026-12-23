@@ -50,6 +50,8 @@ crates/
   pq-mobile-core/     # no_std + alloc core: traits, error, rng, ML-DSA / ML-KEM
   pq-mobile-ffi/      # UniFFI surface + generated Kotlin bindings (cdylib)
   pq-mobile-bench/    # single-thread timing harness (host or Android via adb)
+  pq-mobile-solana/   # experimental: ML-DSA-44 signer for Solana v2 transactions
+                      # (SIMD-0759), test networks only, not in the bindings yet
 android/
   pq-mobile/          # Android library (AAR): bindings + .so for 3 ABIs + JNA
   sample/             # minimal R8-minified app that self-checks the AAR
@@ -123,6 +125,7 @@ rustup target add thumbv7em-none-eabihf
 cargo build -p pq-mobile-core --no-default-features --target thumbv7em-none-eabihf
 cargo build -p pq-mobile-core --no-default-features --features mldsa,mlkem \
     --target thumbv7em-none-eabihf
+cargo build -p pq-mobile-solana --target thumbv7em-none-eabihf
 ```
 
 Minimum supported Rust version is **1.89**, set by the transitive `keccak`
