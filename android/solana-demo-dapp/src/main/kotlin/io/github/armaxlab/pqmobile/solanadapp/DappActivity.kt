@@ -107,8 +107,9 @@ class DappActivity : Activity() {
                 .signAndSendTransactions(arrayOf(unsignedTransaction(message)), null, null, null, null, null)
                 .get().signatures.first()
             // The ID commits to the message, so this rules out any other transaction.
-            check(sent.contentEquals(transactionId(message))) { "The wallet reported a different transaction." }
-            return EdgenetRpc.hex(sent)
+            val id = transactionId(message)
+            check(sent.contentEquals(EdgenetRpc.lookupKey(id))) { "The wallet reported a different transaction." }
+            return EdgenetRpc.hex(id)
         } finally {
             session.close()
         }

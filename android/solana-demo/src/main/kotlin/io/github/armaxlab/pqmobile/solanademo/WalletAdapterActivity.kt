@@ -34,8 +34,9 @@ import uniffi.pq_mobile_solana_ffi.transactionMessage
  * needs, this wallet does the following:
  *
  * - The account's `address` is its 32-byte address, not its public key.
- * - `sign_and_send_transactions` returns the 32-byte transaction ID in place of a
- *   signature, since that is what identifies a v2 transaction on the network.
+ * - `sign_and_send_transactions` returns the transaction ID in place of a signature,
+ *   since that is what identifies a v2 transaction on the network. It is padded to
+ *   the length of a signature, see [EdgenetRpc.lookupKey].
  * - `sign_messages` is always declined. Nothing defines how an ML-DSA-44 account
  *   signs a message that is not a transaction.
  *
@@ -158,7 +159,7 @@ class WalletAdapterActivity : Activity() {
                         // the app to pay twice; with the ID it can find out.
                         Log.w(TAG, "No answer to the transaction: ${e.message}")
                     }
-                    request.completeWithSignatures(arrayOf(transactionId(message)))
+                    request.completeWithSignatures(arrayOf(EdgenetRpc.lookupKey(transactionId(message))))
                 },
                 onNo = request::completeWithDecline,
             )

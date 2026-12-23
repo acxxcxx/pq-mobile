@@ -45,7 +45,7 @@ so a few answers are this demo's own:
 | The protocol says | An ML-DSA-44 account | This demo |
 |---|---|---|
 | An account's `address` is its public key | The address is derived from a hash of the key | Returns the 32-byte address |
-| `sign_and_send_transactions` returns signatures | The network identifies a v2 transaction by a hash of its message | Returns the 32-byte transaction ID |
+| `sign_and_send_transactions` returns signatures | The network identifies a v2 transaction by a hash of its message | Returns that 32-byte ID followed by 32 bytes of `0xff`, which RPC nodes accept in base58 like a signature |
 | Chains are mainnet, testnet and devnet | Only Edgenet accepts these transactions today | Uses `solana:edgenet` and refuses all others |
 | `sign_messages` is mandatory | No standard defines signing anything but transactions | Always declines |
 

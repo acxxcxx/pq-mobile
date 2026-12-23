@@ -75,6 +75,14 @@ internal object EdgenetRpc {
         return Status.PENDING
     }
 
+    /**
+     * A v2 transaction ID in the 64 bytes that used to hold a signature. RPC nodes
+     * accept it in base58, which they do not for the bare 32 bytes, so apps that
+     * encode a wallet's answer that way can still look the transaction up. The form
+     * is Edgenet's today and not final.
+     */
+    fun lookupKey(id: ByteArray): ByteArray = id + ByteArray(32) { -1 }
+
     fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
     private fun call(method: String, vararg params: Any): Any {
