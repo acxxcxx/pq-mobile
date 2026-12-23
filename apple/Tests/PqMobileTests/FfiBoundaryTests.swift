@@ -80,6 +80,7 @@ final class FfiBoundaryTests: XCTestCase {
     func testMalformedInputSurfacesAsTypedSwiftErrors() throws {
         let kp = try mldsa65Keypair()
         expect(.BadLength) { _ = try mldsa65Sign(secretKey: Data(count: 7), msg: self.empty, ctx: self.empty) }
+        expect(.BadLength) { _ = try mldsa65PublicKey(secretKey: Data(count: 31)) }
         expect(.BadLength) {
             _ = try mldsa65Verify(publicKey: Data(count: 7), msg: self.empty, ctx: self.empty,
                                   signature: Data(count: 3309))
@@ -177,19 +178,7 @@ final class FfiBoundaryTests: XCTestCase {
     /// The same NIST ACVP vectors the Rust KAT harness uses, replayed through
     /// the Swift bindings. Staged by `apple/scripts/stage-test-vectors.sh`.
     func testAcvpSigVerVectorsGiveTheSameVerdictThroughTheBoundary() throws {
-        // `.copy("Resources")` preserves the directory, so the file sits in a
-        // subdirectory of the bundle; fall back to the flat location in case a
-        // future SwiftPM flattens it.
-        let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "ml-dsa-65-sigver", withExtension: "txt",
-                              subdirectory: "Resources")
-                ?? Bundle.module.url(forResource: "ml-dsa-65-sigver", withExtension: "txt"),
-            "ACVP vectors missing: run apple/scripts/stage-test-vectors.sh"
-        )
-        let lines = try String(contentsOf: url, encoding: .utf8)
-            .split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        let lines = try vectorLines("ml-dsa-65-sigver")
 
         var accepted = 0
         var rejected = 0
@@ -215,7 +204,42 @@ final class FfiBoundaryTests: XCTestCase {
         XCTAssertGreaterThan(rejected, 0, "want reject cases")
     }
 
+    /// Restoring a key from its seed must land on the NIST answer here too.
+    /// Mirrors `acvpKeyGenVectorsDeriveTheSamePublicKeyThroughJni`.
+    func testAcvpKeyGenVectorsDeriveTheSamePublicKeyThroughTheBoundary() throws {
+        try checkKeyGenVectors("ml-dsa-44-keygen", publicKey: mldsa44PublicKey)
+        try checkKeyGenVectors("ml-dsa-65-keygen", publicKey: mldsa65PublicKey)
+        try checkKeyGenVectors("ml-dsa-87-keygen", publicKey: mldsa87PublicKey)
+    }
+
+    private func checkKeyGenVectors(_ name: String, publicKey: (Data) throws -> Data) throws {
+        let lines = try vectorLines(name)
+        XCTAssertGreaterThanOrEqual(lines.count, 25, "\(name): expected the full keyGen set")
+        for (n, line) in lines.enumerated() {
+            let f = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            XCTAssertEqual(f.count, 2, "\(name) vector \(n): expected 2 fields")
+            let got = try publicKey(unhex(f[0]))
+            XCTAssertEqual(got, unhex(f[1]), "\(name) vector \(n)")
+        }
+    }
+
     // MARK: - Helpers
+
+    /// The non-comment lines of a staged vector file.
+    private func vectorLines(_ name: String) throws -> [String] {
+        // `.copy("Resources")` preserves the directory, so the file sits in a
+        // subdirectory of the bundle; fall back to the flat location in case a
+        // future SwiftPM flattens it.
+        let url = try XCTUnwrap(
+            Bundle.module.url(forResource: name, withExtension: "txt", subdirectory: "Resources")
+                ?? Bundle.module.url(forResource: name, withExtension: "txt"),
+            "ACVP vectors missing: run apple/scripts/stage-test-vectors.sh"
+        )
+        return try String(contentsOf: url, encoding: .utf8)
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+    }
 
     private func unhex(_ s: String) -> Data {
         if s == "-" { return Data() }
@@ -239,6 +263,7 @@ final class FfiBoundaryTests: XCTestCase {
     private func checkMldsaSet(
         name: String,
         keypair: () throws -> KeyPair,
+        publicKey: (Data) throws -> Data,
         sign: (Data, Data, Data) throws -> Data,
         verify: (Data, Data, Data, Data) throws -> Bool,
         publicKeyLength: Int,
@@ -247,6 +272,8 @@ final class FfiBoundaryTests: XCTestCase {
         let kp = try keypair()
         XCTAssertEqual(kp.publicKey.count, publicKeyLength, "\(name) public key")
         XCTAssertEqual(kp.secretKey.count, 32, "\(name) seed")
+        let derived = try publicKey(kp.secretKey)
+        XCTAssertEqual(derived, kp.publicKey, "\(name) public key from seed")
 
         let msg = Data("\(name) across the ffi".utf8)
         let sig = try sign(kp.secretKey, msg, Data())
@@ -271,6 +298,7 @@ final class FfiBoundaryTests: XCTestCase {
         try checkMldsaSet(
             name: "ML-DSA-44",
             keypair: mldsa44Keypair,
+            publicKey: mldsa44PublicKey,
             sign: mldsa44Sign,
             verify: mldsa44Verify,
             publicKeyLength: 1312,
@@ -279,6 +307,7 @@ final class FfiBoundaryTests: XCTestCase {
         try checkMldsaSet(
             name: "ML-DSA-65",
             keypair: mldsa65Keypair,
+            publicKey: mldsa65PublicKey,
             sign: mldsa65Sign,
             verify: mldsa65Verify,
             publicKeyLength: 1952,
@@ -287,6 +316,7 @@ final class FfiBoundaryTests: XCTestCase {
         try checkMldsaSet(
             name: "ML-DSA-87",
             keypair: mldsa87Keypair,
+            publicKey: mldsa87PublicKey,
             sign: mldsa87Sign,
             verify: mldsa87Verify,
             publicKeyLength: 2592,

@@ -753,6 +753,12 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -770,6 +776,8 @@ internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
     fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair(
 ): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_public_key(
+): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign_deterministic(
@@ -778,6 +786,8 @@ fun uniffi_pq_mobile_ffi_checksum_func_mldsa44_verify(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair(
 ): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_public_key(
+): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic(
@@ -785,6 +795,8 @@ fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign_deterministic(
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa65_verify(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair(
+): Short
+fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_public_key(
 ): Short
 fun uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign(
 ): Short
@@ -857,6 +869,8 @@ internal interface UniffiLib : Library {
     // FFI functions
     fun uniffi_pq_mobile_ffi_fn_func_mldsa44_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa44_public_key(`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa44_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa44_sign_deterministic(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -865,6 +879,8 @@ fun uniffi_pq_mobile_ffi_fn_func_mldsa44_verify(`publicKey`: RustBuffer.ByValue,
 ): Byte
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa65_public_key(`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_sign_deterministic(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -872,6 +888,8 @@ fun uniffi_pq_mobile_ffi_fn_func_mldsa65_sign_deterministic(`secretKey`: RustBuf
 fun uniffi_pq_mobile_ffi_fn_func_mldsa65_verify(`publicKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_pq_mobile_ffi_fn_func_mldsa87_public_key(`secretKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_pq_mobile_ffi_fn_func_mldsa87_sign(`secretKey`: RustBuffer.ByValue,`msg`: RustBuffer.ByValue,`ctx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1026,6 +1044,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair() != 50240.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_public_key() != 45239.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign() != 4565.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1038,6 +1059,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 54380.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_public_key() != 28257.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 60537.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1048,6 +1072,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair() != 19690.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_public_key() != 8796.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign() != 51965.toShort()) {
@@ -1546,6 +1573,25 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
+         * Derive the public key that belongs to a 32-byte seed secret key of
+         * this parameter set.
+         *
+         * The same seed always gives the same public key, so a key pair can be
+         * restored from a backed-up seed. The seed must be uniformly random or
+         * come from a cryptographic KDF: any 32 bytes are accepted, and a
+         * guessable seed gives a working but worthless key, not an error.
+         */
+    @Throws(PqException::class) fun `mldsa44PublicKey`(`secretKey`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa44_public_key(
+        FfiConverterByteArray.lower(`secretKey`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Sign `msg` under context `ctx` (empty for none) with a seed secret
          * key of this parameter set.
          *
@@ -1614,6 +1660,25 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     
 
         /**
+         * Derive the public key that belongs to a 32-byte seed secret key of
+         * this parameter set.
+         *
+         * The same seed always gives the same public key, so a key pair can be
+         * restored from a backed-up seed. The seed must be uniformly random or
+         * come from a cryptographic KDF: any 32 bytes are accepted, and a
+         * guessable seed gives a working but worthless key, not an error.
+         */
+    @Throws(PqException::class) fun `mldsa65PublicKey`(`secretKey`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa65_public_key(
+        FfiConverterByteArray.lower(`secretKey`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Sign `msg` under context `ctx` (empty for none) with a seed secret
          * key of this parameter set.
          *
@@ -1676,6 +1741,25 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
     uniffiRustCallWithError(PqException) { _status ->
     UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Derive the public key that belongs to a 32-byte seed secret key of
+         * this parameter set.
+         *
+         * The same seed always gives the same public key, so a key pair can be
+         * restored from a backed-up seed. The seed must be uniformly random or
+         * come from a cryptographic KDF: any 32 bytes are accepted, and a
+         * guessable seed gives a working but worthless key, not an error.
+         */
+    @Throws(PqException::class) fun `mldsa87PublicKey`(`secretKey`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(PqException) { _status ->
+    UniffiLib.INSTANCE.uniffi_pq_mobile_ffi_fn_func_mldsa87_public_key(
+        FfiConverterByteArray.lower(`secretKey`),_status)
 }
     )
     }

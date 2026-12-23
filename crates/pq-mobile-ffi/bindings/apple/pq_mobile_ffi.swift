@@ -802,6 +802,22 @@ public func mldsa44Keypair()throws  -> KeyPair  {
 })
 }
 /**
+ * Derive the public key that belongs to a 32-byte seed secret key of
+ * this parameter set.
+ *
+ * The same seed always gives the same public key, so a key pair can be
+ * restored from a backed-up seed. The seed must be uniformly random or
+ * come from a cryptographic KDF: any 32 bytes are accepted, and a
+ * guessable seed gives a working but worthless key, not an error.
+ */
+public func mldsa44PublicKey(secretKey: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa44_public_key(
+        FfiConverterData.lower(secretKey),$0
+    )
+})
+}
+/**
  * Sign `msg` under context `ctx` (empty for none) with a seed secret
  * key of this parameter set.
  *
@@ -864,6 +880,22 @@ public func mldsa65Keypair()throws  -> KeyPair  {
 })
 }
 /**
+ * Derive the public key that belongs to a 32-byte seed secret key of
+ * this parameter set.
+ *
+ * The same seed always gives the same public key, so a key pair can be
+ * restored from a backed-up seed. The seed must be uniformly random or
+ * come from a cryptographic KDF: any 32 bytes are accepted, and a
+ * guessable seed gives a working but worthless key, not an error.
+ */
+public func mldsa65PublicKey(secretKey: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa65_public_key(
+        FfiConverterData.lower(secretKey),$0
+    )
+})
+}
+/**
  * Sign `msg` under context `ctx` (empty for none) with a seed secret
  * key of this parameter set.
  *
@@ -922,6 +954,22 @@ public func mldsa65Verify(publicKey: Data, msg: Data, ctx: Data, signature: Data
 public func mldsa87Keypair()throws  -> KeyPair  {
     return try  FfiConverterTypeKeyPair_lift(try rustCallWithError(FfiConverterTypePqError_lift) {
     uniffi_pq_mobile_ffi_fn_func_mldsa87_keypair($0
+    )
+})
+}
+/**
+ * Derive the public key that belongs to a 32-byte seed secret key of
+ * this parameter set.
+ *
+ * The same seed always gives the same public key, so a key pair can be
+ * restored from a backed-up seed. The seed must be uniformly random or
+ * come from a cryptographic KDF: any 32 bytes are accepted, and a
+ * guessable seed gives a working but worthless key, not an error.
+ */
+public func mldsa87PublicKey(secretKey: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePqError_lift) {
+    uniffi_pq_mobile_ffi_fn_func_mldsa87_public_key(
+        FfiConverterData.lower(secretKey),$0
     )
 })
 }
@@ -1088,6 +1136,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_keypair() != 50240) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_public_key() != 45239) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa44_sign() != 4565) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1100,6 +1151,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_keypair() != 54380) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_public_key() != 28257) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa65_sign() != 60537) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1110,6 +1164,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_keypair() != 19690) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_public_key() != 8796) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pq_mobile_ffi_checksum_func_mldsa87_sign() != 51965) {

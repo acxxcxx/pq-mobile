@@ -69,6 +69,19 @@ mod mldsa {
     }
 
     #[test]
+    fn public_key_rejects_a_seed_of_the_wrong_length() {
+        for len in [0, 31, 33, 64] {
+            assert_eq!(
+                MlDsa65Scheme::public_key(&vec![0u8; len]),
+                Err(Error::BadLength {
+                    expected: 32,
+                    got: len
+                })
+            );
+        }
+    }
+
+    #[test]
     fn default_signing_is_hedged() {
         let mut rng = TestRng(42);
         let (pk, sk) = MlDsa65Scheme::keypair(&mut rng).unwrap();

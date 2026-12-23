@@ -159,7 +159,7 @@ pub struct Encapsulation {
 
 // ---- ML-DSA (FIPS 204) ----
 
-/// Export one ML-DSA parameter set as four flat functions.
+/// Export one ML-DSA parameter set as five flat functions.
 ///
 /// Flat per-set functions rather than one function taking a parameter-set enum.
 /// Two reasons. The names already shipped in `v0.1.0` (`mldsa65_*`) keep
@@ -173,7 +173,7 @@ pub struct Encapsulation {
 /// `unused_macros` error under the workspace's `-D warnings`.
 #[cfg(any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
 macro_rules! export_ml_dsa {
-    ($scheme:ty, $keypair:ident, $sign:ident, $det:ident, $verify:ident) => {
+    ($scheme:ty, $keypair:ident, $public_key:ident, $sign:ident, $det:ident, $verify:ident) => {
         /// Generate a key pair for this parameter set using the OS CSPRNG.
         ///
         /// The parameter set is the one named in this function's own name.
@@ -184,6 +184,19 @@ macro_rules! export_ml_dsa {
                 public_key,
                 secret_key,
             })
+        }
+
+        /// Derive the public key that belongs to a 32-byte seed secret key of
+        /// this parameter set.
+        ///
+        /// The same seed always gives the same public key, so a key pair can be
+        /// restored from a backed-up seed. The seed must be uniformly random or
+        /// come from a cryptographic KDF: any 32 bytes are accepted, and a
+        /// guessable seed gives a working but worthless key, not an error.
+        #[uniffi::export]
+        pub fn $public_key(secret_key: Vec<u8>) -> Result<Vec<u8>, PqError> {
+            let secret_key = Zeroizing::new(secret_key);
+            Ok(<$scheme>::public_key(&secret_key)?)
         }
 
         /// Sign `msg` under context `ctx` (empty for none) with a seed secret
@@ -235,6 +248,7 @@ macro_rules! export_ml_dsa {
 export_ml_dsa!(
     MlDsa44Scheme,
     mldsa44_keypair,
+    mldsa44_public_key,
     mldsa44_sign,
     mldsa44_sign_deterministic,
     mldsa44_verify
@@ -243,6 +257,7 @@ export_ml_dsa!(
 export_ml_dsa!(
     MlDsa65Scheme,
     mldsa65_keypair,
+    mldsa65_public_key,
     mldsa65_sign,
     mldsa65_sign_deterministic,
     mldsa65_verify
@@ -251,6 +266,7 @@ export_ml_dsa!(
 export_ml_dsa!(
     MlDsa87Scheme,
     mldsa87_keypair,
+    mldsa87_public_key,
     mldsa87_sign,
     mldsa87_sign_deterministic,
     mldsa87_verify
@@ -470,23 +486,51 @@ mod tests {
     /// was wired to the wrong backend.
     #[test]
     fn every_exported_parameter_set_works_across_the_surface() {
-        // (keypair, sign, verify, expected pk len, expected sig len)
+        // (keypair, public key, sign, verify, expected pk len, expected sig len)
         type SigSet = (
             fn() -> Result<KeyPair, PqError>,
+            fn(Vec<u8>) -> Result<Vec<u8>, PqError>,
             fn(Vec<u8>, Vec<u8>, Vec<u8>) -> Result<Vec<u8>, PqError>,
             fn(Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) -> Result<bool, PqError>,
             usize,
             usize,
         );
         let sig_sets: [SigSet; 3] = [
-            (mldsa44_keypair, mldsa44_sign, mldsa44_verify, 1312, 2420),
-            (mldsa65_keypair, mldsa65_sign, mldsa65_verify, 1952, 3309),
-            (mldsa87_keypair, mldsa87_sign, mldsa87_verify, 2592, 4627),
+            (
+                mldsa44_keypair,
+                mldsa44_public_key,
+                mldsa44_sign,
+                mldsa44_verify,
+                1312,
+                2420,
+            ),
+            (
+                mldsa65_keypair,
+                mldsa65_public_key,
+                mldsa65_sign,
+                mldsa65_verify,
+                1952,
+                3309,
+            ),
+            (
+                mldsa87_keypair,
+                mldsa87_public_key,
+                mldsa87_sign,
+                mldsa87_verify,
+                2592,
+                4627,
+            ),
         ];
-        for (keypair, sign, verify, pk_len, sig_len) in sig_sets {
+        for (keypair, public_key, sign, verify, pk_len, sig_len) in sig_sets {
             let kp = keypair().unwrap();
             assert_eq!(kp.public_key.len(), pk_len);
             assert_eq!(kp.secret_key.len(), 32, "every ML-DSA seed is 32 bytes");
+            assert_eq!(
+                public_key(kp.secret_key.clone()).unwrap(),
+                kp.public_key,
+                "the seed alone must give back the public key"
+            );
+            assert!(matches!(public_key(vec![0u8; 31]), Err(PqError::BadLength)));
             let msg = b"every parameter set".to_vec();
             let sig = sign(kp.secret_key.clone(), msg.clone(), vec![]).unwrap();
             assert_eq!(sig.len(), sig_len);

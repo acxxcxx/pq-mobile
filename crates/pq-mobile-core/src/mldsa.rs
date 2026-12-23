@@ -102,6 +102,12 @@ fn keypair_inner<P: MlDsaParams, R: CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, 
     Ok((pk[..].to_vec(), seed.to_vec()))
 }
 
+/// Derive the public key belonging to a 32-byte seed for parameter set `P`.
+fn public_key_inner<P: MlDsaParams>(secret_key: &[u8], sk_len: usize) -> Result<Vec<u8>, Error> {
+    let sk = key_from_seed::<P>(secret_key, sk_len)?;
+    Ok(sk.expanded_key().verifying_key().encode()[..].to_vec())
+}
+
 /// Hedged signing for parameter set `P`.
 fn sign_inner<P: MlDsaParams, R: CryptoRng>(
     rng: &mut R,
@@ -181,6 +187,26 @@ macro_rules! ml_dsa_scheme {
         pub struct $scheme;
 
         impl $scheme {
+            /// Derive the public key that belongs to `secret_key`.
+            ///
+            /// This is FIPS 204's `ML-DSA.KeyGen_internal`: the same seed
+            /// always gives the same public key, so a wallet can restore a key
+            /// pair from a backed-up seed, or from one that a protocol derives
+            /// by its own rule, instead of storing the public key next to it.
+            ///
+            /// The seed must be uniformly random or the output of a
+            /// cryptographic hash or KDF over a secret of at least that
+            /// strength. Any 32 bytes are accepted, so a guessable seed yields
+            /// a working but worthless key rather than an error. To create a
+            /// new key, use [`SigScheme::keypair`].
+            ///
+            /// # Errors
+            ///
+            /// [`Error::BadLength`] if `secret_key` is not 32 bytes.
+            pub fn public_key(secret_key: &[u8]) -> Result<Vec<u8>, Error> {
+                public_key_inner::<$params>(secret_key, <Self as SigScheme>::SECRET_KEY_LEN)
+            }
+
             /// Sign `msg` **deterministically**: a given (key, message, ctx)
             /// always yields the same signature bytes.
             ///
