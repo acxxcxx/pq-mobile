@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Public key from seed for ML-DSA.** `MlDsa44Scheme::public_key` and its
+  category 3 and 5 siblings, exported as `mldsa44_public_key`,
+  `mldsa65_public_key` and `mldsa87_public_key`. Until now the only way to
+  obtain a public key was to generate a new pair, so a wallet holding a
+  backed-up seed, or one derived by a protocol's own rule, could sign with it
+  but not learn its address. Checked against the 25 NIST ACVP keyGen vectors of
+  each set in Rust, and the same vectors are replayed through the Kotlin and
+  Swift bindings, which previously had no function that accepted a seed.
 - **Every parameter set of both schemes.** ML-DSA gains category 2 and 5
   (`MlDsa44Scheme`, `MlDsa87Scheme`) alongside category 3, and ML-KEM gains
   category 1 and 5 (`MlKem512Scheme`, `MlKem1024Scheme`). No new dependency and

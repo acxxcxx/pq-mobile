@@ -14,8 +14,11 @@ DST="$ROOT/apple/Tests/PqMobileTests/Resources"
 SAMPLE="$ROOT/apple/Sample/Resources"
 
 mkdir -p "$DST" "$SAMPLE"
-cp "$SRC/ml-dsa-65-sigver.txt" "$DST/"
+cp "$SRC/ml-dsa-65-sigver.txt" \
+    "$SRC/ml-dsa-44-keygen.txt" \
+    "$SRC/ml-dsa-65-keygen.txt" \
+    "$SRC/ml-dsa-87-keygen.txt" "$DST/"
 # The sample app replays the same vectors on a real device, which is the only
 # place the conformance check runs on hardware rather than a simulator.
 cp "$SRC/ml-dsa-65-sigver.txt" "$SAMPLE/"
-echo "staged ml-dsa-65-sigver.txt -> apple/Tests/PqMobileTests/Resources/ and apple/Sample/Resources/"
+echo "staged ACVP vectors -> apple/Tests/PqMobileTests/Resources/ and apple/Sample/Resources/"

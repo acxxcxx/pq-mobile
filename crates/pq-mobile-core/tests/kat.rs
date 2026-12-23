@@ -195,6 +195,46 @@ fn ml_dsa_keygen_acvp_all_parameter_sets() {
     sig_keygen_acvp::<MlDsa87Scheme>(include_str!("vectors/acvp/ml-dsa-87-keygen.txt"));
 }
 
+/// `public_key` must agree with the same outside source as `keypair`: it is a
+/// second route from seed to public key, and callers use it to restore keys.
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+#[test]
+fn ml_dsa_public_key_from_seed_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlDsa44Scheme, MlDsa65Scheme, MlDsa87Scheme};
+
+    type PublicKey = fn(&[u8]) -> Result<Vec<u8>, Error>;
+    let sets: [(&str, PublicKey, &str); 3] = [
+        (
+            "ML-DSA-44",
+            MlDsa44Scheme::public_key,
+            include_str!("vectors/acvp/ml-dsa-44-keygen.txt"),
+        ),
+        (
+            "ML-DSA-65",
+            MlDsa65Scheme::public_key,
+            include_str!("vectors/acvp/ml-dsa-65-keygen.txt"),
+        ),
+        (
+            "ML-DSA-87",
+            MlDsa87Scheme::public_key,
+            include_str!("vectors/acvp/ml-dsa-87-keygen.txt"),
+        ),
+    ];
+    for (name, public_key, data) in sets {
+        let mut n = 0;
+        for line in lines(data) {
+            let (seed, expect_pk) = line.split_once(' ').expect("SEED PK");
+            assert_eq!(
+                public_key(&unhex(seed)).unwrap(),
+                unhex(expect_pk),
+                "{name} ACVP keyGen vector {n}"
+            );
+            n += 1;
+        }
+        assert!(n >= 25, "{name}: expected the full keyGen set, got {n}");
+    }
+}
+
 #[cfg(all(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
 #[test]
 fn ml_kem_keygen_acvp_all_parameter_sets() {

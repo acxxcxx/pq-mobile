@@ -19,8 +19,8 @@ matching CI.)
 
 Current output: `android/uniffi/pq_mobile_ffi/pq_mobile_ffi.kt` — `KeyPair`,
 `Encapsulation`, `PqException`, and one function group per parameter set:
-`mldsa44/65/87 Keypair/Sign/SignDeterministic/Verify` and
-`mlkem512/768/1024 Keypair/Encapsulate/Decapsulate`, 21 functions in all.
+`mldsa44/65/87 Keypair/PublicKey/Sign/SignDeterministic/Verify` and
+`mlkem512/768/1024 Keypair/Encapsulate/Decapsulate`, 24 functions in all.
 
 **The committed bindings describe the default build**, which carries every
 parameter set. A consumer who builds with only some sets

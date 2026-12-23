@@ -12,13 +12,16 @@ import org.junit.runner.RunWith
 import uniffi.pq_mobile_ffi.KeyPair
 import uniffi.pq_mobile_ffi.PqException
 import uniffi.pq_mobile_ffi.mldsa44Keypair
+import uniffi.pq_mobile_ffi.mldsa44PublicKey
 import uniffi.pq_mobile_ffi.mldsa44Sign
 import uniffi.pq_mobile_ffi.mldsa44Verify
 import uniffi.pq_mobile_ffi.mldsa65Keypair
+import uniffi.pq_mobile_ffi.mldsa65PublicKey
 import uniffi.pq_mobile_ffi.mldsa65Sign
 import uniffi.pq_mobile_ffi.mldsa65SignDeterministic
 import uniffi.pq_mobile_ffi.mldsa65Verify
 import uniffi.pq_mobile_ffi.mldsa87Keypair
+import uniffi.pq_mobile_ffi.mldsa87PublicKey
 import uniffi.pq_mobile_ffi.mldsa87Sign
 import uniffi.pq_mobile_ffi.mldsa87Verify
 import uniffi.pq_mobile_ffi.mlkem1024Decapsulate
@@ -104,6 +107,7 @@ class JniBoundaryTest {
     fun malformedInputSurfacesAsTypedKotlinExceptions() {
         val kp = mldsa65Keypair()
         expect<PqException.BadLength> { mldsa65Sign(ByteArray(7), empty, empty) }
+        expect<PqException.BadLength> { mldsa65PublicKey(ByteArray(31)) }
         expect<PqException.BadLength> { mldsa65Verify(ByteArray(7), empty, empty, ByteArray(3309)) }
         expect<PqException.BadSignature> {
             mldsa65Verify(kp.publicKey, empty, empty, ByteArray(3309) { 0xFF.toByte() })
@@ -207,6 +211,31 @@ class JniBoundaryTest {
     }
 
     /**
+     * Restoring a key from its seed must land on the NIST answer on this
+     * platform too: a wrong public key here means a wallet restored to an
+     * address its owner cannot recognise.
+     */
+    @Test
+    fun acvpKeyGenVectorsDeriveTheSamePublicKeyThroughJni() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val sets = listOf(
+            "ml-dsa-44-keygen.txt" to ::mldsa44PublicKey,
+            "ml-dsa-65-keygen.txt" to ::mldsa65PublicKey,
+            "ml-dsa-87-keygen.txt" to ::mldsa87PublicKey,
+        )
+        for ((file, publicKey) in sets) {
+            val lines = assets.open(file).bufferedReader().readLines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+            assertTrue("$file: expected the full keyGen set", lines.size >= 25)
+            for ((n, line) in lines.withIndex()) {
+                val (seed, expected) = line.split(Regex("\\s+"))
+                assertArrayEquals("$file vector $n", unhex(expected), publicKey(unhex(seed)))
+            }
+        }
+    }
+
+    /**
      * Every exported parameter set must cross JNI, not just category 3. The
      * deep behavioural checks above stay on ML-DSA-65; this is the breadth
      * check that no set was generated or wired wrongly, which a Rust-side test
@@ -221,6 +250,7 @@ class JniBoundaryTest {
         data class SigSet(
             val name: String,
             val keypair: () -> KeyPair,
+            val publicKey: (ByteArray) -> ByteArray,
             val sign: (ByteArray, ByteArray, ByteArray) -> ByteArray,
             val verify: (ByteArray, ByteArray, ByteArray, ByteArray) -> Boolean,
             val pkLen: Int,
@@ -228,15 +258,40 @@ class JniBoundaryTest {
         )
 
         val sets = listOf(
-            SigSet("ML-DSA-44", ::mldsa44Keypair, ::mldsa44Sign, ::mldsa44Verify, 1312, 2420),
-            SigSet("ML-DSA-65", ::mldsa65Keypair, ::mldsa65Sign, ::mldsa65Verify, 1952, 3309),
-            SigSet("ML-DSA-87", ::mldsa87Keypair, ::mldsa87Sign, ::mldsa87Verify, 2592, 4627),
+            SigSet(
+                "ML-DSA-44",
+                ::mldsa44Keypair,
+                ::mldsa44PublicKey,
+                ::mldsa44Sign,
+                ::mldsa44Verify,
+                1312,
+                2420,
+            ),
+            SigSet(
+                "ML-DSA-65",
+                ::mldsa65Keypair,
+                ::mldsa65PublicKey,
+                ::mldsa65Sign,
+                ::mldsa65Verify,
+                1952,
+                3309,
+            ),
+            SigSet(
+                "ML-DSA-87",
+                ::mldsa87Keypair,
+                ::mldsa87PublicKey,
+                ::mldsa87Sign,
+                ::mldsa87Verify,
+                2592,
+                4627,
+            ),
         )
 
         for (s in sets) {
             val kp = s.keypair()
             assertEquals("${s.name} public key", s.pkLen, kp.publicKey.size)
             assertEquals("${s.name} seed", 32, kp.secretKey.size)
+            assertArrayEquals("${s.name} public key from seed", kp.publicKey, s.publicKey(kp.secretKey))
 
             val msg = "${s.name} across jni".toByteArray()
             val sig = s.sign(kp.secretKey, msg, empty)
