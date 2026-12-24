@@ -147,6 +147,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   produced the binary target, because that framework is a build output and is
   not committed — the same rule the Android `.so` files follow.
 
+### Fixed
+- **The unsigned iOS sample app could not be installed.** Its test vectors sat in a
+  `Resources` folder at the root of the app, which made iOS report "Missing bundle
+  ID". They are now in the root itself, and CI checks the layout. No release
+  carried the broken build.
+
 ## [0.1.0] - 2026-12-15
 
 First pre-release. Not audited; see `SECURITY.md` before using it.

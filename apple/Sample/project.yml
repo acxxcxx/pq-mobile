@@ -25,8 +25,12 @@ targets:
       # the sample does not depend on SwiftPM resolving a binary target that
       # only exists after the XCFramework is built.
       - path: ../../crates/pq-mobile-ffi/bindings/apple/pq_mobile_ffi.swift
+      # Copied file by file into the root of the app, not as a folder. An app
+      # with a `Resources` folder at its root does not install: iOS takes it for
+      # an older bundle layout, looks for Info.plist inside that folder, and
+      # reports "Missing bundle ID". The self-check also looks in the root.
       - path: Resources
-        type: folder
+        buildPhase: resources
         optional: true
     dependencies:
       # A static-library XCFramework is linked, never embedded: embedding is
