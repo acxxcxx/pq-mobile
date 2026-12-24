@@ -47,10 +47,30 @@ so a few answers are this demo's own:
 | An account's `address` is its public key | The address is derived from a hash of the key | Returns the 32-byte address |
 | `sign_and_send_transactions` returns signatures | The network identifies a v2 transaction by a hash of its message | Returns that 32-byte ID followed by 32 bytes of `0xff`, which RPC nodes accept in base58 like a signature |
 | Chains are mainnet, testnet and devnet | Only Edgenet accepts these transactions today | Uses `solana:edgenet` and refuses all others |
-| `sign_messages` is mandatory | No standard defines signing anything but transactions | Always declines |
+| `sign_messages` is mandatory | SIMD-0759 covers transactions only, and the [message format proposed for Wallet Standard](https://github.com/amilz/wallet-standard/pull/1) is a draft | Always declines |
 
-Connections from another device are not supported. The exchange between the two
-apps compiles and passes lint, but has not been run on a phone yet.
+Connections from another device are not supported.
+
+## Tested on a phone
+
+On 24 December 2026, on a Snapdragon 680 with Android 13 (arm64-v8a), with the
+release builds:
+
+- The app got test SOL from the faucet, then signed and sent a transfer that
+  Edgenet finalized.
+- `solana-demo-dapp` got a transfer approved, signed and sent by the wallet, also
+  finalized. Declining the connection or the transaction reached it as an error.
+- The instrumented tests of both modules passed.
+
+Times in ms, JNI included, as the lowest and highest of three runs of the offline
+timings above, 200 iterations each:
+
+| Step | Median | 90th percentile |
+|---|---|---|
+| Seed to address | 1.2–2.9 | 1.3–5.0 |
+| Build a transfer message | 0.7 | 0.8 |
+| Decode a message for review | 0.4 | 0.4–0.5 |
+| Seed and message to signed transaction | 2.6–3.0 | 4.4–4.9 |
 
 ## What it shows, and what it does not
 
