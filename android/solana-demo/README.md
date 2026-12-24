@@ -54,7 +54,7 @@ Connections from another device are not supported.
 ## Tested on a phone
 
 On 24 December 2026, on a Snapdragon 680 with Android 13 (arm64-v8a), with the
-release builds:
+release builds except for the instrumented tests:
 
 - The app got test SOL from the faucet, then signed and sent a transfer that
   Edgenet finalized.
