@@ -276,9 +276,13 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          test -d build/dd/Build/Products/Release-iphoneos/Sample.app
+          app=build/dd/Build/Products/Release-iphoneos/Sample.app
+          test -f "$app/Info.plist"
+          # iOS refuses to install an app with a Resources folder at its root.
+          test ! -e "$app/Resources"
+          test -f "$app/ml-dsa-65-sigver.txt"
           mkdir -p build/Payload
-          cp -R build/dd/Build/Products/Release-iphoneos/Sample.app build/Payload/
+          cp -R "$app" build/Payload/
           cd build && zip -qry pq-mobile-sample-unsigned.ipa Payload
 
       - name: Package the release assets
