@@ -14,6 +14,8 @@ time, which empties the account.
 `solana-demo-dapp` asks it for one through Mobile Wallet Adapter. Recorded in real
 time on the phone described [below](#tested-on-a-phone).
 
+https://github.com/user-attachments/assets/69475efe-2553-4ff3-8993-9aa7e71bd236
+
 ## Build and run
 
 Same requirements as the AAR (see the [top-level README](../../README.md)).
