@@ -37,8 +37,8 @@ import uniffi.pq_mobile_solana_ffi.transactionMessage
  * - `sign_and_send_transactions` returns the transaction ID in place of a signature,
  *   since that is what identifies a v2 transaction on the network. It is padded to
  *   the length of a signature, see [EdgenetRpc.lookupKey].
- * - `sign_messages` is always declined. Nothing defines how an ML-DSA-44 account
- *   signs a message that is not a transaction.
+ * - `sign_messages` is always declined. No final standard defines how an ML-DSA-44
+ *   account signs a message that is not a transaction.
  *
  * Every transaction needs the user's approval, whoever holds an authorization.
  * Options such as `skip_preflight` are ignored: the node always checks first.
